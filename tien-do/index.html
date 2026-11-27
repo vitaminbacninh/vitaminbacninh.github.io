@@ -20,8 +20,8 @@
     --soon:#B84D00; --soon-bg:#FFF1E4; color-scheme:light;
     --padL:max(16px,env(safe-area-inset-left,0px)); --padR:max(16px,env(safe-area-inset-right,0px));
   }
-  *{box-sizing:border-box}
-  body{font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--fg);margin:0;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;touch-action:manipulation}
+  *{box-sizing:border-box;touch-action:pan-x pan-y}
+  body{font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--fg);margin:0;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;touch-action:pan-x pan-y}
   button{font-family:inherit;cursor:pointer}
   .wrap{max-width:720px;margin:0 auto;padding-left:var(--padL);padding-right:var(--padR);padding-bottom:40px}
   .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--xanh);color:var(--on-xanh)}
@@ -548,4 +548,7 @@ window.addEventListener("popstate", function(){
   if(me){ me=null; try{sessionStorage.removeItem("vtm_me");}catch(e){} render(); histPush(); return; }
 });
 histPush();
+
+/* Cấm zoom bằng 2 ngón (iOS) */
+["gesturestart","gesturechange","gestureend"].forEach(function(ev){ document.addEventListener(ev,function(e){ e.preventDefault(); },{passive:false}); });
 </script>

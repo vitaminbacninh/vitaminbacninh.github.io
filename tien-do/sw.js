@@ -1,6 +1,6 @@
 /* Service worker — cho phép cài vào máy và mở nhanh (app shell).
    Dữ liệu (gọi tới Apps Script) luôn lấy qua mạng, không cache. */
-var CACHE = "vtm-tiendo-v2";
+var CACHE = "vtm-tiendo-v3";
 var ASSETS = [
   "./", "./index.html", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon-32.png"
