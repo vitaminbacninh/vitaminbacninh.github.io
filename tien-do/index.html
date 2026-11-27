@@ -266,7 +266,7 @@ function myTasks(personId){var out=[];DB.jobs.forEach(function(job){job.tasks.fo
 /* ---------- Render gốc ---------- */
 var app=document.getElementById("app");
 var state={filter:"all"};
-function roleLabel(p){if(!p)return "";if(p.vaitro==="kenh")return "KOL";return p.role||(p.vaitro==="oc"?"Acc Cloud":"Phụ trách KOL");}
+function roleLabel(p){if(!p)return "";if(p.vaitro==="kenh")return "KOL";return p.role||(p.vaitro==="oc"?"Account":"Phụ trách KOL");}
 function loginDisplay(p){if(p.vaitro==="pt"){var chs=DB.channels.filter(function(c){return c.pt===p.id;});if(chs.length===1)return {name:chs[0].ten,role:"KOL"};}return {name:p.ten,role:roleLabel(p)};}
 function render(){
   if(!loaded){document.getElementById("topWho").hidden=true;app.innerHTML='<div style="text-align:center;padding:70px 20px;color:var(--fg2);font-weight:600">Đang kết nối…</div>';return;}
@@ -372,7 +372,7 @@ function channelBlocks(personId){
 }
 function renderMine(){
   var chs=DB.channels.filter(function(c){return c.pt===me.id;}).map(function(c){return c.ten;});
-  var h='<div class="hint">Bạn phụ trách: '+(chs.length?esc(chs.join(", ")):"chưa phụ trách KOL nào")+'. Chạm nút cam khi xong một bước — Acc Cloud thấy ngay.</div>';
+  var h='<div class="hint">Bạn phụ trách: '+(chs.length?esc(chs.join(", ")):"chưa phụ trách KOL nào")+'. Chạm nút cam khi xong một bước — Account thấy ngay.</div>';
   var r=channelBlocks(me.id);
   if(!r.blocks.length){app.innerHTML=h+'<div class="empty">Chưa có việc nào cho KOL của bạn.<br>Khi Account tạo job có KOL bạn phụ trách, việc sẽ hiện ở đây.</div>';return;}
   h+='<h2>Việc của bạn ('+r.act+')</h2>'+r.blocks.join("");
@@ -406,16 +406,16 @@ function renderChannel(cid){
   var list=[];DB.jobs.forEach(function(job){job.tasks.forEach(function(t){if(t.chan===cid)list.push({job:job,t:t});});});
   list.sort(byHan);
   var act=list.filter(function(m){return m.t.stage<DONE;});
-  var h='<div class="hint">KOL '+esc(c?c.ten:"")+'. Mỗi job một dòng — chạm nút cam khi xong một bước, Acc Cloud thấy ngay.</div>';
+  var h='<div class="hint">KOL '+esc(c?c.ten:"")+'. Mỗi job một dòng — chạm nút cam khi xong một bước, Account thấy ngay.</div>';
   if(!list.length){app.innerHTML=h+'<div class="empty">Chưa có job nào cho KOL này.</div>';return;}
   h+='<h2>Việc của KOL '+esc(c?c.ten:"")+' ('+act.length+')</h2>'+chanCard(cid,list,false);
   app.innerHTML=h;
 }
 
-/* ---------- Màn Acc Cloud ---------- */
+/* ---------- Màn Account ---------- */
 function renderBoard(){
   var h='';
-  // nếu Acc Cloud cũng phụ trách kênh -> việc của bạn
+  // nếu Account cũng phụ trách kênh -> việc của bạn
   var r=channelBlocks(me.id);
   if(r.blocks.length){
     h+='<h2>KOL bạn phụ trách <span class="s">· tự nhập</span></h2>'+r.blocks.join("");
@@ -444,16 +444,21 @@ function renderBoard(){
   h+='<div class="chips"><button class="chip '+(state.filter==="all"?"on":"")+'" onclick="setFilter(\'all\')">Tất cả</button>'+
      '<button class="chip '+(state.filter==="tre"?"on":"")+'" onclick="setFilter(\'tre\')">⚠ Có trễ</button>'+
      DB.channels.map(function(c){return '<button class="chip '+(state.filter===c.id?"on":"")+'" onclick="setFilter(\''+c.id+'\')">'+esc(c.ten)+'</button>';}).join("")+'</div>';
-  var list=jobs;
-  if(state.filter==="tre")list=jobs.filter(jobTre);
-  else if(state.filter!=="all")list=jobs.filter(function(j){return j.tasks.some(function(t){return t.chan===state.filter;});});
-  h+=list.length?list.map(dpCard).join(""):'<div class="empty">Không có job nào ở mục này.</div>';
+  if(state.filter!=="all" && state.filter!=="tre"){
+    var cid=state.filter, foc=[];
+    jobs.forEach(function(job){ job.tasks.forEach(function(t){ if(t.chan===cid) foc.push({job:job,t:t}); }); });
+    foc.sort(byHan);
+    h+= foc.length? chanCard(cid,foc,true) : '<div class="empty">KOL này chưa có job nào.</div>';
+  } else {
+    var list = state.filter==="tre" ? jobs.filter(jobTre) : jobs;
+    h+= list.length ? list.map(dpCard).join("") : '<div class="empty">Không có job nào ở mục này.</div>';
+  }
   h+='<div style="height:62px"></div><button class="fab" onclick="newJob()">+ Tạo job</button>';
   h+='<div style="margin-top:18px" class="row"><button class="btn ghost sm" style="flex:1" onclick="manageChan()">Quản lý KOL</button><button class="btn ghost sm" style="flex:1" onclick="managePkg()">Quản lý gói</button></div>';
   h+='<div style="margin-top:8px"><button class="btn ghost sm" style="width:100%" onclick="managePeople()">Người & mã PIN</button></div>';
   app.innerHTML=h;
 }
-function setFilter(f){state.filter=f;render();}
+function setFilter(f){ var ch=document.querySelector('.chips'); var sl=ch?ch.scrollLeft:0; state.filter=f; render(); var ch2=document.querySelector('.chips'); if(ch2)ch2.scrollLeft=sl; }
 
 /* ---------- Modal ---------- */
 function openSheet(html){var ov=document.createElement("div");ov.className="ov";ov.id="ov";ov.innerHTML='<div class="sheet" onclick="event.stopPropagation()">'+html+'</div>';ov.onclick=closeSheet;document.body.appendChild(ov);}
@@ -551,12 +556,12 @@ function delPkg(id){if(confirm("Xóa gói này? Job đã tạo vẫn giữ.")){D
 
 /* ---------- Quản lý người ---------- */
 function managePeople(){
-  var h='<h3>Người & mã PIN</h3><div class="hint">Acc Cloud thấy toàn bộ. Người phụ trách chỉ thấy KOL của mình. PIN trống = tự đặt khi đăng nhập lần đầu.</div>';
+  var h='<h3>Người & mã PIN</h3><div class="hint">Account thấy toàn bộ. Người phụ trách chỉ thấy KOL của mình. PIN trống = tự đặt khi đăng nhập lần đầu.</div>';
   h+=DB.people.map(function(p){
     return '<div class="prow"><span class="nm">'+esc(p.ten)+'<small>'+roleLabel(p)+' · PIN: '+(p.pin?"đã đặt":"chưa đặt")+'</small></span><button class="btn ghost sm" onclick="resetPin(\''+p.id+'\')">Xóa PIN</button><button class="btn ghost sm" onclick="delPerson(\''+p.id+'\')">Xóa</button></div>';
   }).join("");
   h+='<button class="btn ghost" style="margin-top:12px" onclick="resetAllPins()">🔄 Làm mới toàn bộ mã PIN (anh em)</button>';
-  h+='<label class="f">Thêm người</label><input class="inp" id="np_ten" placeholder="Tên hiển thị"><select class="inp" id="np_vt" style="margin-top:8px"><option value="pt">Phụ trách KOL</option><option value="oc">Acc Cloud</option></select>';
+  h+='<label class="f">Thêm người</label><input class="inp" id="np_ten" placeholder="Tên hiển thị"><select class="inp" id="np_vt" style="margin-top:8px"><option value="pt">Phụ trách KOL</option><option value="oc">Account</option></select>';
   h+='<div style="margin-top:16px"><button class="btn" onclick="addPerson()">Thêm</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
   openSheet(h);
 }
