@@ -1,0 +1,542 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiến độ job Vitamin</title>
+<meta name="theme-color" content="#0F3D2E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tiến độ job">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cam:#FF7A1A; --cam-dam:#B84D00; --xanh:#0F3D2E; --xanh2:#175C44;
+    --fg:#12201A; --fg2:#55665D; --bg:#F6F8F5; --line:#DBE3DD;
+    --card:#FFFFFF; --on-xanh:#EEF6F1; --tre:#D62B2B; --tre-bg:#FDEBEB;
+    --soon:#B84D00; --soon-bg:#FFF1E4; color-scheme:light;
+    --padL:max(16px,env(safe-area-inset-left,0px)); --padR:max(16px,env(safe-area-inset-right,0px));
+  }
+  *{box-sizing:border-box}
+  body{font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--fg);margin:0;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+  button{font-family:inherit;cursor:pointer}
+  .wrap{max-width:720px;margin:0 auto;padding-left:var(--padL);padding-right:var(--padR);padding-bottom:40px}
+  .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--xanh);color:var(--on-xanh)}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--xanh);z-index:11}
+  .top-in{max-width:720px;margin:0 auto;padding:12px var(--padR) 12px var(--padL);display:flex;align-items:center;gap:10px}
+  .top .t{font-weight:800;font-size:17px}
+  .top .sub{font-size:12px;opacity:.85;font-weight:500;margin-top:1px}
+  .top .who{margin-left:auto;text-align:right}
+  .top .who b{font-size:13px;display:block;font-weight:700}
+  .logout{margin-top:2px;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:20px;padding:4px 11px;font-size:12px;font-weight:600}
+  h2{font-size:18px;margin:18px 0 10px;font-weight:800}
+  h2 .s{font-weight:600;font-size:13px;color:var(--fg2)}
+  .muted{color:var(--fg2)}
+  .pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;background:var(--cam);color:#fff;width:100%}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent;color:var(--fg2);border:1.5px solid var(--line)}
+  .btn.sm{padding:9px 12px;font-size:14px;border-radius:11px;width:auto}
+  .btn.xanh{background:var(--xanh)}
+  .btn[disabled]{opacity:.7}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,61,46,.04)}
+  .login{padding-top:26px}
+  .hello{font-size:15px;color:var(--fg2);margin-bottom:4px;text-align:center}
+  .namegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;align-items:start}
+  .nbtn{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 13px;font-size:15.5px;font-weight:700;color:var(--fg);text-align:center;display:flex;flex-direction:column;gap:2px;min-height:58px;justify-content:center}
+  .nbtn .r{font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--fg2);margin-top:2px}
+  .nbtn.oc .r{color:var(--cam-dam)}
+  .nbtn .subs{font-size:11.5px;font-weight:500;color:var(--fg2);margin-top:8px;padding-top:8px;border-top:1px solid var(--line);line-height:1.45}
+  .nbtn.oc{border-color:var(--cam);background:#FFF7F0}
+  .pinwrap{text-align:center;padding-top:30px}
+  .pindots{display:flex;gap:14px;justify-content:center;margin:18px 0 22px}
+  .pindots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--xanh2);display:block}
+  .pindots i.on{background:var(--xanh);border-color:var(--xanh)}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:300px;margin:0 auto}
+  .key{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px 0;font-size:24px;font-weight:700;color:var(--fg)}
+  .key.fn{font-size:15px;font-weight:600;color:var(--fg2)}
+  .err{color:var(--tre);font-weight:600;font-size:14px;min-height:20px;margin-top:4px}
+  .jobtop{display:flex;align-items:flex-start;gap:10px}
+  .jobtop .kh{font-weight:800;font-size:17px;line-height:1.25}
+  .jobtop .ch{font-weight:700;font-size:14px;color:var(--xanh2);margin-top:2px}
+  .goiLine{font-size:12px;font-weight:700;color:var(--cam-dam);margin-top:3px}
+  .han{margin-left:auto;text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
+  .han .d{font-size:11px;font-weight:600;color:var(--fg2);display:block}
+  .han.tre{color:var(--tre)} .han.soon{color:var(--soon)}
+  .ovbar{height:9px;background:var(--line);border-radius:6px;overflow:hidden;margin:11px 0 4px}
+  .ovbar span{display:block;height:100%;background:var(--xanh2)}
+  .chrows{margin-top:10px;display:flex;flex-direction:column}
+  .chrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+  .chrow:first-child{border-top:0;padding-top:2px}
+  .chrow .cn{flex:1;min-width:0}
+  .chrow .cn-nm{font-weight:700;font-size:14px;line-height:1.25}
+  .chrow .cn-sub{font-size:11.5px;color:var(--fg2);font-weight:600;margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .tre-tag{display:inline-block;background:var(--tre-bg);color:var(--tre);font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px;text-transform:uppercase;letter-spacing:.3px}
+  .chrow .pill{flex:0 0 auto}
+  .steps{display:flex;gap:5px;margin:11px 0}
+  .steps span{flex:1;height:7px;border-radius:4px;background:var(--line)}
+  .advance .lbl{font-size:12px;color:var(--fg2);font-weight:600;margin-bottom:6px}
+  .meta{font-size:12px;color:var(--fg2);margin-top:9px;display:flex;flex-wrap:wrap;gap:4px 12px}
+  .linkin{width:100%;margin-top:9px;border:1.5px solid var(--line);border-radius:11px;padding:9px 11px;font-size:14px;font-family:inherit;color:var(--fg)}
+  .jrow{padding:11px 0;border-top:1px solid var(--line)}
+  .card>.jrow:first-child{border-top:0;padding-top:2px}
+  .jr-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .jr-top b{font-weight:800;font-size:15px;min-width:0;line-height:1.3}
+  .jr-mid{display:flex;gap:8px;align-items:center;margin-top:9px}
+  .tag{display:inline-block;background:var(--tre-bg);color:var(--tre);font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px}
+  .tag.soon{background:var(--soon-bg);color:var(--soon)}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:4px;-webkit-overflow-scrolling:touch}
+  .chip{flex:0 0 auto;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;color:var(--fg2)}
+  .chip.on{background:var(--xanh);color:#fff;border-color:var(--xanh)}
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:6px}
+  .sbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 8px;text-align:center}
+  .sbox b{display:block;font-size:24px;font-weight:800;line-height:1}
+  .sbox span{font-size:11px;color:var(--fg2);font-weight:600}
+  .sbox.tre b{color:var(--tre)} .sbox.soon b{color:var(--soon)}
+  .ov{position:fixed;inset:0;background:rgba(10,20,15,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .sheet{background:var(--bg);width:100%;max-width:720px;border-radius:20px 20px 0 0;padding:18px var(--padR) calc(20px + env(safe-area-inset-bottom,0px)) var(--padL);max-height:92vh;overflow:auto}
+  .sheet h3{margin:2px 0 14px;font-size:18px;font-weight:800}
+  label.f{display:block;font-size:13px;font-weight:700;margin:12px 0 5px;color:var(--fg)}
+  .inp{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;color:var(--fg);background:#fff}
+  select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2355665D' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:34px}
+  .checkrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:8px;background:#fff;font-weight:600}
+  .checkrow input{width:22px;height:22px;accent-color:var(--cam)}
+  .checkrow small{display:block;font-weight:600;color:var(--fg2);font-size:11px}
+  .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--cam);color:#fff;border:0;border-radius:999px;padding:14px 20px;font-size:16px;font-weight:800;box-shadow:0 6px 18px rgba(255,122,26,.4)}
+  .empty{text-align:center;color:var(--fg2);padding:40px 20px;font-size:15px}
+  .hint{background:var(--on-xanh);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--xanh);font-weight:500;margin-bottom:12px}
+  .slogan{text-align:center;color:var(--cam-dam);font-weight:700;font-size:13.5px;line-height:1.5;margin:22px 10px 6px}
+  .prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .prow .nm{font-weight:700;flex:1;min-width:0}
+  .prow .nm small{display:block;font-weight:600;color:var(--fg2);font-size:12px}
+</style>
+
+<div class="top"><div class="top-in">
+  <div><div class="t">Tiến độ job Vitamin</div><div class="sub" id="topSub">Bắc Ninh</div></div>
+  <div class="who" id="topWho" hidden><b id="whoName"></b><button class="logout" onclick="logout()">Đổi KOL</button></div>
+</div></div>
+<div class="wrap" id="app"></div>
+
+<script>
+var STAGES=[
+  {t:"Nhận job",c:"#8893A0"},{t:"Đã quay",c:"#E8892B"},{t:"Đang sửa",c:"#D06A00"},
+  {t:"Gửi demo · chờ duyệt",c:"#2F7FBF"},{t:"Đã duyệt · chờ đăng",c:"#B8860B"},{t:"Đã đăng",c:"#0F8A4F"}
+];
+var DONE=STAGES.length-1;
+var KEY="vtm_tiendo_v11";
+var BAOGIA_URL="https://claude.ai/artifact/B52SnW7CBqPkaZJ7DKvgMf";
+var SLOGAN="Deadline bảo chậm 1 giờ phạt 1 chén 🍺";
+function fmtTien(n){n=parseInt(n,10)||0;if(!n)return "";return n.toLocaleString("vi-VN")+"đ";}
+
+/* ---------- Dữ liệu ---------- */
+function seed(){
+  var today=new Date();
+  function d(off){var x=new Date(today);x.setDate(x.getDate()+off);return x.toISOString().slice(0,10);}
+  // Người: ở cao (oc) + phụ trách kênh (pt)
+  var people=[
+    {id:"p_chuc",ten:"Thanh Chúc",vaitro:"oc",role:"Account",pin:"1111"},
+    {id:"p_hung",ten:"Thanh Hưng",vaitro:"oc",role:"QC",pin:null},
+    {id:"h_ba",ten:"Bình An",vaitro:"pt",pin:null},
+    {id:"h_ta",ten:"Tiến An",vaitro:"pt",pin:null},
+    {id:"h_tq",ten:"Trần Quân",vaitro:"pt",pin:null},
+    {id:"h_theanh",ten:"Thế Anh",vaitro:"pt",pin:null},
+    {id:"h_duong",ten:"Chị Dương",vaitro:"pt",pin:null},
+    {id:"h_tungduong",ten:"Tùng Dương",vaitro:"pt",pin:null},
+    {id:"h_minhanh",ten:"Minh Anh",vaitro:"pt",pin:null},
+    {id:"h_doan",ten:"Anh Đoàn",vaitro:"pt",pin:null},
+    {id:"h_ngan",ten:"Thảo Ngân",vaitro:"pt",pin:null},
+    {id:"h_quocdat",ten:"Quốc Đạt",vaitro:"pt",pin:null},
+    {id:"h_dinhngan",ten:"Đình Ngân",vaitro:"pt",pin:null},
+    {id:"h_thelu",ten:"Thế Lữ",vaitro:"pt",pin:null}
+  ];
+  // Kênh + người phụ trách
+  var chanNames=["Thổ Địa Bắc Ninh","Thuỳ Dương Korea","Xoài Trứng Nướng","Su Con Mẹ Xoài","Mai Mai Bắc Ninh","Bánh Mỳ Cô Phượng","Hương Trố Từ Sơn","U50 Bắc Ninh","Bắc Ninh Ăn Gì?","Quang Châu Ăn Gì","Độc Lạ Bắc Ninh","Lang Thang Bắc Ninh","Thổ Địa Từ Sơn","Người Bắc Ninh Chất","Thổ Địa Quế Võ","Thổ Địa Hoàn Sơn","La Cà Bắc Ninh","Bắc Ninh Đi Đâu?","Bắc Ninh Chill","Một Ngày Bắc Ninh"];
+  var chanId={},channels=[];
+  chanNames.forEach(function(nm,i){var id="c"+(i+1);chanId[nm]=id;channels.push({id:id,ten:nm,pt:null,pin:null});});
+  var ptMap={
+    "Thổ Địa Bắc Ninh":"h_dinhngan","Thổ Địa Từ Sơn":"h_ngan","Thổ Địa Hoàn Sơn":"h_thelu",
+    "Thuỳ Dương Korea":"h_duong",
+    "Xoài Trứng Nướng":"h_ba","Su Con Mẹ Xoài":"h_ba","Bánh Mỳ Cô Phượng":"h_ba","Độc Lạ Bắc Ninh":"h_ba",
+    "Mai Mai Bắc Ninh":"h_tungduong",
+    "Hương Trố Từ Sơn":"h_theanh","Lang Thang Bắc Ninh":"h_theanh",
+    "U50 Bắc Ninh":"h_ta","Bắc Ninh Chill":"h_ta","Một Ngày Bắc Ninh":"h_ta",
+    "Bắc Ninh Ăn Gì?":"h_minhanh",
+    "Quang Châu Ăn Gì":"h_doan",
+    "Người Bắc Ninh Chất":"h_tq","Bắc Ninh Đi Đâu?":"h_tq",
+    "Thổ Địa Quế Võ":"h_quocdat",
+    "La Cà Bắc Ninh":"p_chuc"
+  };
+  channels.forEach(function(c){if(ptMap[c.ten])c.pt=ptMap[c.ten];});
+  function cids(names){return names.map(function(n){return chanId[n];}).filter(Boolean);}
+  var packages=[
+    {id:"g_tn",ten:"Trải nghiệm",tien:8000000,view:"50.000+ view",chans:cids(["Thổ Địa Bắc Ninh","U50 Bắc Ninh","Người Bắc Ninh Chất"])},
+    {id:"g_dp",ten:"Tạo độ phủ",tien:17000000,view:"300.000+ view",chans:cids(["Thổ Địa Bắc Ninh","U50 Bắc Ninh","Xoài Trứng Nướng","Bắc Ninh Ăn Gì?","La Cà Bắc Ninh","Một Ngày Bắc Ninh","Bắc Ninh Đi Đâu?","Bắc Ninh Chill"])},
+    {id:"g_cc",ten:"Chuyển đổi cao",tien:25000000,view:"500.000+ view",chans:cids(["Thổ Địa Bắc Ninh","U50 Bắc Ninh","Người Bắc Ninh Chất","Xoài Trứng Nướng","Bắc Ninh Ăn Gì?","Độc Lạ Bắc Ninh","Lang Thang Bắc Ninh","Thuỳ Dương Korea","La Cà Bắc Ninh","Một Ngày Bắc Ninh","Bắc Ninh Đi Đâu?","Bắc Ninh Chill"])},
+    {id:"g_ps",ten:"Phủ sóng toàn diện",tien:40000000,view:"1.000.000+ view",chans:cids(["Thổ Địa Bắc Ninh","U50 Bắc Ninh","Người Bắc Ninh Chất","Xoài Trứng Nướng","Bắc Ninh Ăn Gì?","Độc Lạ Bắc Ninh","Lang Thang Bắc Ninh","Thuỳ Dương Korea","Thổ Địa Quế Võ","Thổ Địa Hoàn Sơn","Hương Trố Từ Sơn","Bánh Mỳ Cô Phượng","Mai Mai Bắc Ninh","La Cà Bắc Ninh","Một Ngày Bắc Ninh","Bắc Ninh Đi Đâu?","Bắc Ninh Chill"])}
+  ];
+  function T(chan,stage){return {chan:chan,stage:stage,link:"",up:Date.now()-stage*3600000};}
+  var jg=cids(["Thổ Địa Bắc Ninh","U50 Bắc Ninh","Người Bắc Ninh Chất"]);
+  var jobs=[
+    {id:jid(),khach:"Tàu Phớ Garden",goiId:"g_tn",tien:8000000,han:"2026-11-29",ghichu:"",tasks:jg.map(function(c){return T(c,0);}),up:Date.now()}
+  ];
+  return {people:people,channels:channels,packages:packages,jobs:jobs};
+}
+function jid(){return "j_"+Math.random().toString(36).slice(2,9);}
+function nid(p){return p+Math.random().toString(36).slice(2,6);}
+var API="https://script.google.com/macros/s/AKfycbyDbmHC3EI7NaZQ9XS0FZO6HrloT2hpWeBT3puDDRGXuzIXQz_hNhS2YvVmjU8Z4pnWHg/exec";
+var DB={people:[],channels:[],packages:[],jobs:[]}, loaded=false;
+var savedMe=null; try{savedMe=sessionStorage.getItem("vtm_me");}catch(e){}
+var me=null;
+function apiGet(){ return new Promise(function(resolve,reject){
+  var cb="__vtm"+Math.random().toString(36).slice(2,9);
+  var s=document.createElement("script");
+  var to=setTimeout(function(){cleanup();reject(new Error("timeout"));},12000);
+  function cleanup(){ try{delete window[cb];}catch(e){window[cb]=undefined;} if(s.parentNode)s.parentNode.removeChild(s); clearTimeout(to); }
+  window[cb]=function(d){ cleanup(); resolve(d&&d.state); };
+  s.onerror=function(){ cleanup(); reject(new Error("neterr")); };
+  s.src=API+"?callback="+cb+"&_="+Date.now();
+  document.head.appendChild(s);
+}); }
+function save(){ try{fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(DB)});}catch(e){} }
+function resolveMe(){ if(me){var mp=byId(DB.people,me.id); if(mp){me=mp;return;} if(me.vaitro==="kenh")return;} if(!me&&savedMe){var p=byId(DB.people,savedMe); if(p){me=p;} else {var c0=chan(savedMe); if(c0)me={id:c0.id,ten:c0.ten,vaitro:"kenh",chanId:c0.id};}} }
+function applyState(s){ if(s)DB=s; loaded=true; resolveMe(); render(); }
+function pull(){ if(pinState)return; if(document.getElementById("ov"))return; apiGet().then(function(s){if(s)applyState(s);}).catch(function(){}); }
+
+/* ---------- Tiện ích ---------- */
+function byId(a,id){for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+function pkg(id){return byId(DB.packages,id);}
+function chan(id){return byId(DB.channels,id);}
+function esc(s){return (s||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function personName(id){var p=byId(DB.people,id);return p?p.ten:"—";}
+function chanName(id){var c=chan(id);return c?c.ten:"—";}
+function chanHandler(id){var c=chan(id);return c?c.pt:null;}
+function todayMid(){var t=new Date();t.setHours(0,0,0,0);return t;}
+function hanInfo(han,stage){
+  if(stage>=DONE) return {txt:"Đã đăng",cls:"",days:null,tre:false};
+  var h=new Date(han+"T00:00:00"),t=todayMid(),dd=Math.round((h-t)/86400000);
+  if(dd<0) return {txt:"Trễ "+(-dd)+" ngày",cls:"tre",days:dd,tre:true};
+  if(dd===0) return {txt:"Hạn hôm nay",cls:"soon",days:0,tre:false};
+  if(dd===1) return {txt:"Còn 1 ngày",cls:"soon",days:1,tre:false};
+  return {txt:"Còn "+dd+" ngày",cls:"",days:dd,tre:false};
+}
+function dmy(han){var p=(han||"").split("-");return p.length===3?(p[2]+"/"+p[1]):han;}
+function timeAgo(t){var d=Date.now()-t;var m=Math.round(d/60000);if(m<1)return "vừa xong";if(m<60)return m+" phút trước";var h=Math.round(m/60);if(h<24)return h+" giờ trước";return Math.round(h/24)+" ngày trước";}
+function jobActive(job){return job.tasks.some(function(t){return t.stage<DONE;});}
+function jobTre(job){return job.tasks.some(function(t){return hanInfo(job.han,t.stage).tre;});}
+function jobAvg(job){if(!job.tasks.length)return 0;return Math.round(job.tasks.reduce(function(s,t){return s+t.stage;},0)/job.tasks.length/DONE*100);}
+function getJob(id){return byId(DB.jobs,id);}
+function taskOf(job,chanId){return job.tasks.filter(function(t){return t.chan===chanId;})[0];}
+function myTasks(personId){var out=[];DB.jobs.forEach(function(job){job.tasks.forEach(function(t){if(chanHandler(t.chan)===personId)out.push({job:job,t:t});});});return out;}
+
+/* ---------- Render gốc ---------- */
+var app=document.getElementById("app");
+var state={filter:"all"};
+function roleLabel(p){if(!p)return "";if(p.vaitro==="kenh")return "KOL";return p.role||(p.vaitro==="oc"?"Acc Cloud":"Phụ trách KOL");}
+function loginDisplay(p){if(p.vaitro==="pt"){var chs=DB.channels.filter(function(c){return c.pt===p.id;});if(chs.length===1)return {name:chs[0].ten,role:"KOL"};}return {name:p.ten,role:roleLabel(p)};}
+function render(){
+  if(!loaded){document.getElementById("topWho").hidden=true;app.innerHTML='<div style="text-align:center;padding:70px 20px;color:var(--fg2);font-weight:600">Đang kết nối…</div>';return;}
+  document.getElementById("topWho").hidden=!me;
+  if(me){var d=loginDisplay(me);document.getElementById("whoName").textContent=d.name;document.getElementById("topSub").textContent=d.role;}
+  else document.getElementById("topSub").textContent="Bắc Ninh";
+  if(!me){renderLogin();return;}
+  if(me.vaitro==="oc")renderBoard();else if(me.vaitro==="pt")renderMine();else renderChannel(me.chanId);
+}
+
+/* ---------- Đăng nhập ---------- */
+var pinState=null;
+function renderLogin(){
+  var items=DB.people.map(function(p){var chs=DB.channels.filter(function(c){return c.pt===p.id;});var d=loginDisplay(p);return {id:p.id,ten:d.name,role:d.role,oc:p.vaitro==="oc",subs:(chs.length>=2?chs.map(function(c){return c.ten;}).join(", "):"")};});
+  DB.channels.filter(function(c){return !c.pt;}).forEach(function(c){items.push({id:c.id,ten:c.ten,role:"KOL",oc:false,subs:""});});
+  app.innerHTML='<div class="login"><div class="hello">Bạn là KOL nào? Chạm vào tên mình.</div><div class="namegrid">'+
+    items.map(function(it){return '<button class="nbtn '+(it.oc?"oc":"")+'" onclick="pickName(\''+it.id+'\')">'+esc(it.ten)+(it.role&&it.role!=="KOL"?'<span class="r">'+esc(it.role)+'</span>':'')+(it.subs?'<span class="subs">'+esc(it.subs)+'</span>':'')+'</button>';}).join("")+
+    '</div><div class="slogan">'+SLOGAN+'</div></div>';
+}
+function pickName(id){var p=byId(DB.people,id);if(!p){var c=chan(id);p={__chan:true,id:c.id,ten:c.ten,pin:c.pin,_c:c};}pinState={p:p,mode:(p.pin?"enter":"set1"),buf:"",first:"",err:""};renderPin();}
+function renderPin(){
+  var s=pinState,title,hint;
+  if(s.mode==="enter"){title="Nhập mã PIN";hint="PIN 4 số của "+esc(s.p.ten);}
+  else if(s.mode==="set1"){title="Đặt mã PIN";hint="Lần đầu — chọn 4 số dễ nhớ cho "+esc(s.p.ten);}
+  else{title="Nhập lại mã PIN";hint="Gõ lại 4 số vừa chọn";}
+  var dots="";for(var i=0;i<4;i++)dots+='<i class="'+(i<s.buf.length?"on":"")+'"></i>';
+  var keys="";[1,2,3,4,5,6,7,8,9].forEach(function(n){keys+='<button class="key" onclick="pinTap(\''+n+'\')">'+n+'</button>';});
+  keys+='<button class="key fn" onclick="pinCancel()">Quay lại</button><button class="key" onclick="pinTap(\'0\')">0</button><button class="key fn" onclick="pinDel()">⌫</button>';
+  app.innerHTML='<div class="pinwrap"><h2 style="margin:4px 0">'+title+'</h2><div class="muted" style="font-size:14px">'+hint+'</div><div class="pindots">'+dots+'</div><div class="err">'+esc(s.err)+'</div><div class="pad">'+keys+'</div><div style="max-width:300px;margin:16px auto 0"><button class="btn ghost" onclick="pinCancel()">Chọn KOL khác</button></div></div>';
+}
+function pinTap(n){var s=pinState;if(s.buf.length>=4)return;s.buf+=n;s.err="";if(s.buf.length===4)setTimeout(pinDone,120);renderPin();}
+function pinDel(){pinState.buf=pinState.buf.slice(0,-1);pinState.err="";renderPin();}
+function pinCancel(){pinState=null;me=null;render();}
+function pinDone(){
+  var s=pinState;
+  if(s.mode==="enter"){if(s.buf===s.p.pin)login(s.p);else{s.err="Sai PIN, thử lại";s.buf="";renderPin();}}
+  else if(s.mode==="set1"){s.first=s.buf;s.buf="";s.mode="set2";s.err="";renderPin();}
+  else{if(s.buf===s.first){if(s.p.__chan){s.p._c.pin=s.buf;}else{s.p.pin=s.buf;}save();login(s.p);}else{s.err="Hai lần không khớp, đặt lại";s.buf="";s.first="";s.mode="set1";renderPin();}}
+}
+function login(p){var acc=p.__chan?{id:p.id,ten:p.ten,vaitro:"kenh",chanId:p.id}:p;me=acc;try{sessionStorage.setItem("vtm_me",me.id);}catch(e){}pinState=null;state.filter="all";render();}
+function logout(){me=null;try{sessionStorage.removeItem("vtm_me");}catch(e){}render();}
+
+/* ---------- Thẻ việc (một kênh) cho người phụ trách ---------- */
+function stepBar(stage){var h="";for(var i=0;i<STAGES.length;i++)h+='<span style="background:'+(i<=stage?STAGES[i].c:"var(--line)")+'"></span>';return h;}
+function stagePill(stage){var s=STAGES[stage];return '<span class="pill" style="background:'+s.c+'"><span class="dot" style="background:#fff"></span>'+s.t+'</span>';}
+function taskCard(job,t){
+  var hi=hanInfo(job.han,t.stage),tag="";
+  if(hi.tre)tag='<span class="tag">⚠ Trễ hạn</span>';
+  else if(hi.days===0||hi.days===1)tag='<span class="tag soon">Sắp tới hạn</span>';
+  var g=pkg(job.goiId);
+  var h='<div class="card"><div class="jobtop"><div style="min-width:0"><div class="ch">'+esc(chanName(t.chan))+'</div>'+
+    '<div class="goiLine">'+esc(job.khach)+(g?' · Gói '+esc(g.ten):'')+'</div></div>'+
+    '<div class="han '+hi.cls+'">'+hi.txt+'<span class="d">hạn '+dmy(job.han)+'</span></div></div>';
+  h+='<div style="margin-top:10px">'+stagePill(t.stage)+' '+tag+'</div>';
+  h+='<div class="steps">'+stepBar(t.stage)+'</div>';
+  if(t.stage<DONE)
+    h+='<div class="advance"><div class="lbl">Xong bước này thì chạm:</div><button class="btn" onclick="adv(\''+job.id+'\',\''+t.chan+'\',1)">✓ '+STAGES[t.stage].t+' xong → '+STAGES[t.stage+1].t+'</button></div>';
+  else
+    h+='<div class="advance"><button class="btn xanh" disabled>✓ Đã đăng — hoàn tất</button></div>';
+  if(t.stage>0)
+    h+='<div style="margin-top:8px"><button class="btn ghost sm" style="width:100%" onclick="adv(\''+job.id+'\',\''+t.chan+'\',-1)">↶ Lùi lại 1 bước</button></div>';
+  if(t.stage>=2)
+    h+='<input class="linkin" placeholder="Dán link demo (nếu có)" value="'+esc(t.link)+'" onchange="setLink(\''+job.id+'\',\''+t.chan+'\',this.value)">';
+  if(job.ghichu)h+='<div class="meta">📝 '+esc(job.ghichu)+'</div>';
+  h+='<div class="meta">Cập nhật '+timeAgo(t.up)+'</div></div>';
+  return h;
+}
+
+/* ---------- Thẻ job (ở cao) ---------- */
+function dpCard(job){
+  var tre=jobTre(job);
+  var hcls=tre?"tre":"";
+  var htxt=tre?"Có kênh trễ":(jobActive(job)?"Đang chạy":"Đã xong");
+  var g=pkg(job.goiId);
+  var h='<div class="card"><div class="jobtop"><div style="min-width:0"><div class="kh">'+esc(job.khach)+'</div>'+
+    '<div class="goiLine">Gói '+(g?esc(g.ten):"—")+(job.tien?' · '+fmtTien(job.tien):'')+' · '+job.tasks.length+' KOL</div></div>'+
+    '<div class="han '+hcls+'">'+htxt+'<span class="d">hạn '+dmy(job.han)+'</span></div></div>';
+  h+='<div class="ovbar"><span style="width:'+jobAvg(job)+'%"></span></div>';
+  h+='<div class="chrows">'+job.tasks.map(function(t){
+    var s=STAGES[t.stage],at=hanInfo(job.han,t.stage),ph=chanHandler(t.chan);
+    return '<div class="chrow"><div class="cn"><div class="cn-nm">'+esc(chanName(t.chan))+'</div>'+
+      '<div class="cn-sub">'+(ph?esc(personName(ph)):"chưa giao ai")+(at.tre?' <span class="tre-tag">trễ</span>':'')+'</div></div>'+
+      '<span class="pill" style="background:'+s.c+'">'+s.t+'</span></div>';
+  }).join("")+'</div>';
+  h+='<div class="meta"><a href="#" onclick="return editJob(\''+job.id+'\')" style="color:var(--cam);font-weight:700">Sửa / đổi kênh</a></div></div>';
+  return h;
+}
+
+/* ---------- Hành động ---------- */
+function adv(jobId,chanId,dir){var job=getJob(jobId);var t=taskOf(job,chanId);if(!t)return;if(dir<0){if(t.stage>0)t.stage--;}else{if(t.stage<DONE)t.stage++;}t.up=Date.now();save();render();}
+function setLink(jobId,chanId,v){var t=taskOf(getJob(jobId),chanId);if(t){t.link=v;t.up=Date.now();save();}}
+
+/* ---------- Màn người phụ trách ---------- */
+function channelBlocks(personId){
+  var blocks=[],totalAct=0;
+  DB.channels.filter(function(c){return c.pt===personId;}).forEach(function(c){
+    var list=[];DB.jobs.forEach(function(job){job.tasks.forEach(function(t){if(t.chan===c.id)list.push({job:job,t:t});});});
+    list.sort(byHan);
+    totalAct+=list.filter(function(m){return m.t.stage<DONE;}).length;
+    blocks.push(chanCard(c.id,list,true));
+  });
+  return {blocks:blocks,act:totalAct};
+}
+function renderMine(){
+  var chs=DB.channels.filter(function(c){return c.pt===me.id;}).map(function(c){return c.ten;});
+  var h='<div class="hint">Bạn phụ trách: '+(chs.length?esc(chs.join(", ")):"chưa phụ trách KOL nào")+'. Chạm nút cam khi xong một bước — Acc Cloud thấy ngay.</div>';
+  var r=channelBlocks(me.id);
+  if(!r.blocks.length){app.innerHTML=h+'<div class="empty">Chưa có việc nào cho KOL của bạn.<br>Khi Account tạo job có KOL bạn phụ trách, việc sẽ hiện ở đây.</div>';return;}
+  h+='<h2>Việc của bạn ('+r.act+')</h2>'+r.blocks.join("");
+  app.innerHTML=h;
+}
+
+/* ---------- Màn một kênh (kênh tự nhập) ---------- */
+function byHan(x,y){var dx=hanInfo(x.job.han,x.t.stage),dy=hanInfo(y.job.han,y.t.stage);var a=x.t.stage>=DONE?99999:(dx.days==null?9999:dx.days),b=y.t.stage>=DONE?99999:(dy.days==null?9999:dy.days);return a-b;}
+function jobRow(job,t){
+  var hi=hanInfo(job.han,t.stage),s=STAGES[t.stage];
+  var h='<div class="jrow"><div class="jr-top"><b>'+esc(job.khach)+'</b><span class="han '+hi.cls+'">'+hi.txt+'<span class="d">hạn '+dmy(job.han)+'</span></span></div>';
+  h+='<div class="jr-mid"><span class="pill" style="background:'+s.c+'">'+s.t+'</span>';
+  if(t.stage<DONE) h+='<button class="btn sm" style="flex:1" onclick="adv(\''+job.id+'\',\''+t.chan+'\',1)">'+STAGES[t.stage+1].t+'</button>';
+  else h+='<span style="flex:1;color:var(--xanh2);font-weight:700;font-size:14px">✓ Đã đăng</span>';
+  if(t.stage>0) h+='<button class="btn ghost sm" onclick="adv(\''+job.id+'\',\''+t.chan+'\',-1)">↶</button>';
+  h+='</div>';
+  h+='</div>';
+  return h;
+}
+function chanCard(cid,list,showName){
+  var act=list.filter(function(m){return m.t.stage<DONE;}),done=list.filter(function(m){return m.t.stage>=DONE;});
+  var h='<div class="card">';
+  if(showName) h+='<div class="ch" style="margin-bottom:2px">'+esc(chanName(cid))+'</div>';
+  h+=act.length?act.map(function(m){return jobRow(m.job,m.t);}).join(""):'<div class="muted" style="font-size:13px;padding:4px 0">'+(list.length?'Không còn việc đang chạy.':'Chưa có job nào.')+'</div>';
+  if(done.length)h+='<div class="muted" style="font-size:12px;margin-top:8px;border-top:1px solid var(--line);padding-top:7px">Đã đăng: '+done.map(function(m){return esc(m.job.khach);}).join(", ")+'</div>';
+  h+='</div>';
+  return h;
+}
+function renderChannel(cid){
+  var c=chan(cid);
+  var list=[];DB.jobs.forEach(function(job){job.tasks.forEach(function(t){if(t.chan===cid)list.push({job:job,t:t});});});
+  list.sort(byHan);
+  var act=list.filter(function(m){return m.t.stage<DONE;});
+  var h='<div class="hint">KOL '+esc(c?c.ten:"")+'. Mỗi job một dòng — chạm nút cam khi xong một bước, Acc Cloud thấy ngay.</div>';
+  if(!list.length){app.innerHTML=h+'<div class="empty">Chưa có job nào cho KOL này.</div>';return;}
+  h+='<h2>Việc của KOL '+esc(c?c.ten:"")+' ('+act.length+')</h2>'+chanCard(cid,list,false);
+  app.innerHTML=h;
+}
+
+/* ---------- Màn Acc Cloud ---------- */
+function renderBoard(){
+  var h='';
+  // nếu Acc Cloud cũng phụ trách kênh -> việc của bạn
+  var r=channelBlocks(me.id);
+  if(r.blocks.length){
+    h+='<h2>KOL bạn phụ trách <span class="s">· tự nhập</span></h2>'+r.blocks.join("");
+  }
+  var jobs=DB.jobs.slice().sort(function(a,b){return a.han<b.han?-1:a.han>b.han?1:0;});
+  var act=jobs.filter(jobActive),tre=act.filter(jobTre);
+  var soon=act.filter(function(j){return !jobTre(j)&&j.tasks.some(function(t){var i=hanInfo(j.han,t.stage);return i.days===0||i.days===1;});});
+  h+='<h2>Toàn bộ job</h2>';
+  h+='<div class="sum">'+
+    '<div class="sbox"><b>'+act.length+'</b><span>job đang chạy</span></div>'+
+    '<div class="sbox tre"><b>'+tre.length+'</b><span>job có trễ</span></div>'+
+    '<div class="sbox soon"><b>'+soon.length+'</b><span>sắp tới hạn</span></div></div>';
+  // tiến độ theo người phụ trách
+  var handlers=DB.people.filter(function(p){return DB.channels.some(function(c){return c.pt===p.id;});});
+  var any=false,chart='<h2>Tiến độ anh em</h2>';
+  chart+=handlers.map(function(p){
+    var mas=myTasks(p.id).filter(function(m){return m.t.stage<DONE;});
+    if(!mas.length)return '';
+    any=true;
+    var avg=Math.round(mas.reduce(function(s,m){return s+m.t.stage;},0)/mas.length/DONE*100);
+    var tred=mas.filter(function(m){return hanInfo(m.job.han,m.t.stage).tre;}).length;
+    return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px"><span style="font-weight:700">'+esc(p.ten)+'</span><span style="color:var(--fg2);font-weight:600">'+mas.length+' kênh'+(tred?' · <b style="color:var(--tre)">'+tred+' trễ</b>':'')+'</span></div><div style="height:10px;background:var(--line);border-radius:6px;overflow:hidden"><span style="display:block;height:100%;width:'+avg+'%;background:var(--cam)"></span></div></div>';
+  }).join("");
+  if(any)h+=chart;
+  // lọc
+  h+='<div class="chips"><button class="chip '+(state.filter==="all"?"on":"")+'" onclick="setFilter(\'all\')">Tất cả</button>'+
+     '<button class="chip '+(state.filter==="tre"?"on":"")+'" onclick="setFilter(\'tre\')">⚠ Có trễ</button>'+
+     DB.channels.map(function(c){return '<button class="chip '+(state.filter===c.id?"on":"")+'" onclick="setFilter(\''+c.id+'\')">'+esc(c.ten)+'</button>';}).join("")+'</div>';
+  var list=jobs;
+  if(state.filter==="tre")list=jobs.filter(jobTre);
+  else if(state.filter!=="all")list=jobs.filter(function(j){return j.tasks.some(function(t){return t.chan===state.filter;});});
+  h+=list.length?list.map(dpCard).join(""):'<div class="empty">Không có job nào ở mục này.</div>';
+  h+='<div style="height:62px"></div><button class="fab" onclick="newJob()">+ Tạo job</button>';
+  h+='<div style="margin-top:18px" class="row"><button class="btn ghost sm" style="flex:1" onclick="manageChan()">Quản lý KOL</button><button class="btn ghost sm" style="flex:1" onclick="managePkg()">Quản lý gói</button></div>';
+  h+='<div style="margin-top:8px"><button class="btn ghost sm" style="width:100%" onclick="managePeople()">Người & mã PIN</button></div>';
+  app.innerHTML=h;
+}
+function setFilter(f){state.filter=f;render();}
+
+/* ---------- Modal ---------- */
+function openSheet(html){var ov=document.createElement("div");ov.className="ov";ov.id="ov";ov.innerHTML='<div class="sheet" onclick="event.stopPropagation()">'+html+'</div>';ov.onclick=closeSheet;document.body.appendChild(ov);}
+function closeSheet(){var o=document.getElementById("ov");if(o)o.remove();}
+function newJob(){jobForm(null);}
+function editJob(id){jobForm(getJob(id));return false;}
+
+function chanChecklist(selectedIds){
+  return DB.channels.map(function(c){
+    var on=selectedIds.indexOf(c.id)>-1,ph=c.pt?personName(c.pt):"chưa giao ai";
+    return '<label class="checkrow"><input type="checkbox" id="chk_'+c.id+'" '+(on?"checked":"")+'><span>'+esc(c.ten)+'<small>'+esc(ph)+'</small></span></label>';
+  }).join("");
+}
+function jobForm(job){
+  var isNew=!job;
+  var curGoi=job?job.goiId:(DB.packages[0]&&DB.packages[0].id);
+  var selIds=job?job.tasks.map(function(t){return t.chan;}):(pkg(curGoi)?pkg(curGoi).chans.slice():[]);
+  var h='<h3>'+(isNew?"Tạo job mới":"Sửa job")+'</h3>';
+  h+='<label class="f">Khách / Quán</label><input class="inp" id="f_khach" value="'+(job?esc(job.khach):"")+'" placeholder="VD: Lẩu ếch Em Phương">';
+  h+='<label class="f">Gói</label><select class="inp" id="f_goi" onchange="onGoiChange()">'+DB.packages.map(function(g){return '<option value="'+g.id+'" '+(g.id===curGoi?"selected":"")+'>'+esc(g.ten)+' ('+g.chans.length+' KOL)</option>';}).join("")+'</select>';
+  h+='<div class="meta" style="margin-top:6px">Giá và kênh của gói lấy từ báo giá, thỉnh thoảng có đổi. <a href="'+BAOGIA_URL+'" target="_blank" style="color:var(--cam);font-weight:700">Kiểm tra báo giá</a></div>';
+  h+='<label class="f">KOL nhận job <span class="muted" style="font-weight:600">— bỏ tích để đổi KOL</span></label><div id="f_chans">'+chanChecklist(selIds)+'</div>';
+  h+='<label class="f">Hạn đăng</label><input class="inp" id="f_han" type="date" value="'+(job?job.han:"")+'">';
+  h+='<label class="f">Số tiền gói (đ)</label><input class="inp" id="f_tien" type="number" inputmode="numeric" value="'+(job&&job.tien?job.tien:(pkg(curGoi)?pkg(curGoi).tien:""))+'">';
+  h+='<label class="f">Ghi chú (tùy chọn)</label><input class="inp" id="f_ghi" value="'+(job?esc(job.ghichu):"")+'" placeholder="VD: khách muốn quay giờ đông">';
+  h+='<div style="margin-top:18px"><button class="btn" onclick="saveJob(\''+(job?job.id:"")+'\')">'+(isNew?"Giao job cho các kênh":"Lưu")+'</button>';
+  if(job)h+='<button class="btn ghost" style="margin-top:8px" onclick="delJob(\''+job.id+'\')">Xóa job này</button>';
+  h+='<button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
+  openSheet(h);
+}
+function onGoiChange(){var g=pkg(document.getElementById("f_goi").value);if(!g)return;document.getElementById("f_chans").innerHTML=chanChecklist(g.chans.slice());var t=document.getElementById("f_tien");if(t&&g.tien)t.value=g.tien;}
+function saveJob(id){
+  var khach=document.getElementById("f_khach").value.trim();
+  var goiId=document.getElementById("f_goi").value;
+  var han=document.getElementById("f_han").value;
+  var tien=parseInt(document.getElementById("f_tien").value,10)||0;
+  var ghi=document.getElementById("f_ghi").value.trim();
+  var chosen=DB.channels.filter(function(c){var el=document.getElementById("chk_"+c.id);return el&&el.checked;}).map(function(c){return c.id;});
+  if(!khach){alert("Nhập tên khách/quán");return;}
+  if(!han){alert("Chọn hạn đăng");return;}
+  if(!chosen.length){alert("Chọn ít nhất 1 kênh");return;}
+  if(id){
+    var job=getJob(id);job.khach=khach;job.goiId=goiId;job.han=han;job.tien=tien;job.ghichu=ghi;
+    var old=job.tasks;
+    job.tasks=chosen.map(function(c){var ex=old.filter(function(x){return x.chan===c;})[0];return ex?ex:{chan:c,stage:0,link:"",up:Date.now()};});
+    job.up=Date.now();
+  }else{
+    DB.jobs.push({id:jid(),khach:khach,goiId:goiId,han:han,tien:tien,ghichu:ghi,tasks:chosen.map(function(c){return {chan:c,stage:0,link:"",up:Date.now()};}),up:Date.now()});
+  }
+  save();closeSheet();render();
+}
+function delJob(id){if(confirm("Xóa job này?")){DB.jobs=DB.jobs.filter(function(x){return x.id!==id;});save();closeSheet();render();}}
+
+/* ---------- Quản lý kênh (gán người phụ trách) ---------- */
+function manageChan(){
+  var opts=function(sel){return '<option value="">— chưa giao —</option>'+DB.people.map(function(p){return '<option value="'+p.id+'" '+(sel===p.id?"selected":"")+'>'+esc(p.ten)+'</option>';}).join("");};
+  var h='<h3>Quản lý KOL</h3><div class="hint">Gán mỗi KOL cho một người phụ trách. Người đó đăng nhập sẽ thấy đúng KOL của mình để nhập tiến độ. KOL chưa gán ai thì tự đăng nhập bằng tên KOL ở màn đầu.</div>';
+  h+=DB.channels.map(function(c){
+    return '<div class="prow"><span class="nm">'+esc(c.ten)+'</span><select class="inp" style="width:auto;max-width:170px" onchange="setChanPt(\''+c.id+'\',this.value)">'+opts(c.pt)+'</select></div>';
+  }).join("");
+  h+='<label class="f">Thêm KOL</label><input class="inp" id="nc_ten" placeholder="Tên KOL"><div style="margin-top:12px"><button class="btn" onclick="addChan()">Thêm KOL</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
+  openSheet(h);
+}
+function setChanPt(cid,pid){var c=chan(cid);if(c){c.pt=pid||null;save();}}
+function addChan(){var t=document.getElementById("nc_ten").value.trim();if(!t){alert("Nhập tên KOL");return;}DB.channels.push({id:nid("c_"),ten:t,pt:null});save();manageChan();}
+
+/* ---------- Quản lý gói ---------- */
+function managePkg(){
+  var h='<h3>Quản lý gói</h3><div class="hint">Mỗi gói gồm những kênh nào, giá bao nhiêu — lấy theo báo giá. <a href="'+BAOGIA_URL+'" target="_blank" style="color:var(--xanh);font-weight:800">Mở báo giá</a></div>';
+  h+=DB.packages.map(function(g){
+    return '<div class="card" style="margin-bottom:10px"><div style="font-weight:800">'+esc(g.ten)+' <span class="muted" style="font-weight:600;font-size:13px">· '+fmtTien(g.tien)+' · '+g.chans.length+' KOL'+(g.view?' · '+esc(g.view):'')+'</span></div>'+
+      '<div class="muted" style="font-size:13px;margin-top:4px">'+g.chans.map(function(c){return esc(chanName(c));}).join(", ")+'</div>'+
+      '<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="editPkg(\''+g.id+'\')">Sửa gói</button><button class="btn ghost sm" onclick="delPkg(\''+g.id+'\')">Xóa</button></div></div>';
+  }).join("");
+  h+='<div style="margin-top:14px"><button class="btn" onclick="editPkg(\'\')">+ Thêm gói</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
+  openSheet(h);
+}
+function editPkg(id){
+  var g=id?pkg(id):null,sel=g?g.chans.slice():[];
+  var h='<h3>'+(g?"Sửa gói":"Thêm gói")+'</h3>';
+  h+='<label class="f">Tên gói</label><input class="inp" id="p_ten" value="'+(g?esc(g.ten):"")+'" placeholder="VD: Trải nghiệm">';
+  h+='<label class="f">Giá gói (đ)</label><input class="inp" id="p_tien" type="number" inputmode="numeric" value="'+(g&&g.tien?g.tien:"")+'" placeholder="VD: 8000000">';
+  h+='<label class="f">Gói này gồm KOL nào</label><div>'+chanChecklist(sel)+'</div>';
+  h+='<div style="margin-top:18px"><button class="btn" onclick="savePkg(\''+(g?g.id:"")+'\')">Lưu gói</button><button class="btn ghost" style="margin-top:8px" onclick="managePkg()">Quay lại</button></div>';
+  openSheet(h);
+}
+function savePkg(id){
+  var ten=document.getElementById("p_ten").value.trim(),tien=parseInt(document.getElementById("p_tien").value,10)||0;
+  var chosen=DB.channels.filter(function(c){var el=document.getElementById("chk_"+c.id);return el&&el.checked;}).map(function(c){return c.id;});
+  if(!ten){alert("Nhập tên gói");return;}
+  if(id){var g=pkg(id);g.ten=ten;g.tien=tien;g.chans=chosen;}else DB.packages.push({id:nid("g_"),ten:ten,tien:tien,chans:chosen});
+  save();managePkg();
+}
+function delPkg(id){if(confirm("Xóa gói này? Job đã tạo vẫn giữ.")){DB.packages=DB.packages.filter(function(x){return x.id!==id;});save();managePkg();}}
+
+/* ---------- Quản lý người ---------- */
+function managePeople(){
+  var h='<h3>Người & mã PIN</h3><div class="hint">Acc Cloud thấy toàn bộ. Người phụ trách chỉ thấy KOL của mình. PIN trống = tự đặt khi đăng nhập lần đầu.</div>';
+  h+=DB.people.map(function(p){
+    return '<div class="prow"><span class="nm">'+esc(p.ten)+'<small>'+roleLabel(p)+' · PIN: '+(p.pin?"đã đặt":"chưa đặt")+'</small></span><button class="btn ghost sm" onclick="resetPin(\''+p.id+'\')">Xóa PIN</button><button class="btn ghost sm" onclick="delPerson(\''+p.id+'\')">Xóa</button></div>';
+  }).join("");
+  h+='<button class="btn ghost" style="margin-top:12px" onclick="resetAllPins()">🔄 Làm mới toàn bộ mã PIN (anh em)</button>';
+  h+='<label class="f">Thêm người</label><input class="inp" id="np_ten" placeholder="Tên hiển thị"><select class="inp" id="np_vt" style="margin-top:8px"><option value="pt">Phụ trách KOL</option><option value="oc">Acc Cloud</option></select>';
+  h+='<div style="margin-top:16px"><button class="btn" onclick="addPerson()">Thêm</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
+  openSheet(h);
+}
+function resetPin(id){byId(DB.people,id).pin=null;save();managePeople();}
+function delPerson(id){if(confirm("Xóa người này? Kênh họ phụ trách sẽ về chưa giao ai.")){DB.channels.forEach(function(c){if(c.pt===id)c.pt=null;});DB.people=DB.people.filter(function(x){return x.id!==id;});save();managePeople();}}
+function addPerson(){var t=document.getElementById("np_ten").value.trim();if(!t){alert("Nhập tên");return;}var vt=document.getElementById("np_vt").value;DB.people.push({id:nid(vt==="oc"?"p_":"h_"),ten:t,vaitro:vt,pin:null});save();managePeople();}
+function resetAllPins(){if(confirm("Làm mới toàn bộ mã PIN của anh em? Mỗi người/kênh sẽ tự đặt lại PIN khi đăng nhập lần tới.")){DB.people.forEach(function(p){p.pin=null;});DB.channels.forEach(function(c){c.pin=null;});save();alert("Đã làm mới toàn bộ mã PIN.");managePeople();}}
+
+/* ---------- Khởi động ---------- */
+apiGet().then(function(s){ if(s)applyState(s); else {loaded=true;render();} }).catch(function(){ loaded=true; render(); });
+setInterval(pull,8000);
+if("serviceWorker" in navigator){ window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
+</script>
