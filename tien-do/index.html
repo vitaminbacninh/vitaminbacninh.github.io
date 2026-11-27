@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Tiến độ job Vitamin</title>
 <meta name="theme-color" content="#0F3D2E">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,7 +21,7 @@
     --padL:max(16px,env(safe-area-inset-left,0px)); --padR:max(16px,env(safe-area-inset-right,0px));
   }
   *{box-sizing:border-box}
-  body{font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--fg);margin:0;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+  body{font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--fg);margin:0;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;touch-action:manipulation}
   button{font-family:inherit;cursor:pointer}
   .wrap{max-width:720px;margin:0 auto;padding-left:var(--padL);padding-right:var(--padR);padding-bottom:40px}
   .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--xanh);color:var(--on-xanh)}
@@ -539,4 +539,13 @@ function resetAllPins(){if(confirm("Làm mới toàn bộ mã PIN của anh em? 
 apiGet().then(function(s){ if(s)applyState(s); else {loaded=true;render();} }).catch(function(){ loaded=true; render(); });
 setInterval(pull,8000);
 if("serviceWorker" in navigator){ window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
+
+/* Nút back của điện thoại: đóng bảng / quay lại chọn người, không thoát app ngay */
+function histPush(){ try{ history.pushState({a:1},""); }catch(e){} }
+window.addEventListener("popstate", function(){
+  if(document.getElementById("ov")){ closeSheet(); histPush(); return; }
+  if(pinState){ pinState=null; render(); histPush(); return; }
+  if(me){ me=null; try{sessionStorage.removeItem("vtm_me");}catch(e){} render(); histPush(); return; }
+});
+histPush();
 </script>
