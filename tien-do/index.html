@@ -203,8 +203,39 @@ function apiGet(){ return new Promise(function(resolve,reject){
 }); }
 function save(){ try{fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(DB)});}catch(e){} }
 function resolveMe(){ if(me){var mp=byId(DB.people,me.id); if(mp){me=mp;return;} if(me.vaitro==="kenh")return;} if(!me&&savedMe){var p=byId(DB.people,savedMe); if(p){me=p;} else {var c0=chan(savedMe); if(c0)me={id:c0.id,ten:c0.ten,vaitro:"kenh",chanId:c0.id};}} }
-function applyState(s){ if(s)DB=s; loaded=true; resolveMe(); render(); }
+function applyState(s){ if(s)DB=s; loaded=true; resolveMe(); render(); checkNotify(); }
 function pull(){ if(pinState)return; if(document.getElementById("ov"))return; apiGet().then(function(s){if(s)applyState(s);}).catch(function(){}); }
+/* ---------- Thông báo ---------- */
+var notifBaseline=null;
+function askNotif(){ try{ if("Notification" in window && Notification.permission==="default"){ Notification.requestPermission().catch(function(){}); } }catch(e){} }
+function userTaskKeys(){
+  if(!me) return [];
+  var keys=[];
+  DB.jobs.forEach(function(job){ job.tasks.forEach(function(t){
+    var rel=false;
+    if(me.vaitro==="oc") rel=true;
+    else if(me.vaitro==="pt") rel=(chanHandler(t.chan)===me.id);
+    else if(me.vaitro==="kenh") rel=(t.chan===me.chanId);
+    if(rel) keys.push(job.id+"|"+t.chan);
+  }); });
+  return keys;
+}
+function checkNotify(){
+  try{
+    if(!me || !("Notification" in window) || Notification.permission!=="granted"){ notifBaseline=userTaskKeys(); return; }
+    var keys=userTaskKeys();
+    if(notifBaseline===null){ notifBaseline=keys; return; }
+    var old={}; notifBaseline.forEach(function(k){old[k]=1;});
+    var news=keys.filter(function(k){return !old[k];});
+    if(news.length){
+      var jids={}; news.forEach(function(k){jids[k.split("|")[0]]=1;});
+      var khs=Object.keys(jids).map(function(id){var j=byId(DB.jobs,id);return j?j.khach:"";}).filter(Boolean);
+      var body=(me.vaitro==="oc"?"Job mới: ":"Bạn có việc mới: ")+khs.join(", ");
+      try{ new Notification("Tiến độ job Vitamin", {body:body, icon:"icon-192.png", tag:"vtm-job", renotify:true}); }catch(e){}
+    }
+    notifBaseline=keys;
+  }catch(e){}
+}
 
 /* ---------- Tiện ích ---------- */
 function byId(a,id){for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
@@ -275,8 +306,8 @@ function pinDone(){
   else if(s.mode==="set1"){s.first=s.buf;s.buf="";s.mode="set2";s.err="";renderPin();}
   else{if(s.buf===s.first){if(s.p.__chan){s.p._c.pin=s.buf;}else{s.p.pin=s.buf;}save();login(s.p);}else{s.err="Hai lần không khớp, đặt lại";s.buf="";s.first="";s.mode="set1";renderPin();}}
 }
-function login(p){var acc=p.__chan?{id:p.id,ten:p.ten,vaitro:"kenh",chanId:p.id}:p;me=acc;try{sessionStorage.setItem("vtm_me",me.id);}catch(e){}pinState=null;state.filter="all";render();}
-function logout(){me=null;try{sessionStorage.removeItem("vtm_me");}catch(e){}render();}
+function login(p){var acc=p.__chan?{id:p.id,ten:p.ten,vaitro:"kenh",chanId:p.id}:p;me=acc;try{sessionStorage.setItem("vtm_me",me.id);}catch(e){}pinState=null;state.filter="all";notifBaseline=null;askNotif();render();}
+function logout(){me=null;try{sessionStorage.removeItem("vtm_me");}catch(e){}notifBaseline=null;render();}
 
 /* ---------- Thẻ việc (một kênh) cho người phụ trách ---------- */
 function stepBar(stage){var h="";for(var i=0;i<STAGES.length;i++)h+='<span style="background:'+(i<=stage?STAGES[i].c:"var(--line)")+'"></span>';return h;}
