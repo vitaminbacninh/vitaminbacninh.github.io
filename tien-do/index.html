@@ -24,8 +24,7 @@
   body{font-family:'Be Vietnam Pro','Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--fg);margin:0;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;touch-action:pan-x pan-y}
   button{font-family:inherit;cursor:pointer}
   .wrap{max-width:720px;margin:0 auto;padding-left:var(--padL);padding-right:var(--padR);padding-bottom:40px}
-  .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--xanh);color:var(--on-xanh)}
-  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--xanh);z-index:11}
+  .top{position:sticky;top:0;z-index:10;background:var(--xanh);color:var(--on-xanh);padding-top:env(safe-area-inset-top,0px)}
   .top-in{max-width:720px;margin:0 auto;padding:12px var(--padR) 12px var(--padL);display:flex;align-items:center;gap:10px}
   .top .t{font-weight:800;font-size:17px}
   .top .sub{font-size:12px;opacity:.85;font-weight:500;margin-top:1px}
