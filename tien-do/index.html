@@ -12,6 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <style>
   :root{
     --cam:#FF7A1A; --cam-dam:#B84D00; --xanh:#0F3D2E; --xanh2:#175C44;
@@ -203,11 +205,32 @@ function apiGet(){ return new Promise(function(resolve,reject){
 }); }
 function save(){ try{fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(DB)});}catch(e){} }
 function resolveMe(){ if(me){var mp=byId(DB.people,me.id); if(mp){me=mp;return;} if(me.vaitro==="kenh")return;} if(!me&&savedMe){var p=byId(DB.people,savedMe); if(p){me=p;} else {var c0=chan(savedMe); if(c0)me={id:c0.id,ten:c0.ten,vaitro:"kenh",chanId:c0.id};}} }
-function applyState(s){ if(s)DB=s; loaded=true; resolveMe(); render(); checkNotify(); }
+function applyState(s){ if(s)DB=s; loaded=true; resolveMe(); render(); checkNotify(); setupPush(); }
 function pull(){ if(pinState)return; if(document.getElementById("ov"))return; apiGet().then(function(s){if(s)applyState(s);}).catch(function(){}); }
 /* ---------- Thông báo ---------- */
 var notifBaseline=null;
-function askNotif(){ try{ if("Notification" in window && Notification.permission==="default"){ Notification.requestPermission().catch(function(){}); } }catch(e){} }
+function askNotif(){ try{ if(!("Notification" in window)) return; if(Notification.permission==="granted"){ setupPush(); } else if(Notification.permission==="default"){ Notification.requestPermission().then(function(p){ if(p==="granted") setupPush(); }).catch(function(){}); } }catch(e){} }
+/* Thông báo đẩy qua Firebase (báo cả khi app đóng hẳn) */
+var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do-vitamin.firebaseapp.com",projectId:"tien-do-vitamin",storageBucket:"tien-do-vitamin.firebasestorage.app",messagingSenderId:"246721736176",appId:"1:246721736176:web:d1eba6810856cb822a0135"};
+var VAPID="BMYwLLDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
+var fbReg=null, fbMsg=null, fbInit=false;
+function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
+function setupPush(){ try{
+  if(!me) return;
+  if(!("Notification" in window) || Notification.permission!=="granted") return;
+  if(!fbReg || typeof firebase==="undefined") return;
+  initFirebase(); if(!fbMsg) return;
+  fbMsg.getToken({vapidKey:VAPID, serviceWorkerRegistration:fbReg}).then(function(tok){ if(tok) registerToken(tok); }).catch(function(){});
+}catch(e){} }
+function registerToken(tok){
+  if(!tok) return;
+  if(!DB.tokens) DB.tokens={};
+  var uid=(me.vaitro==="kenh")?me.chanId:me.id;
+  var ex=DB.tokens[tok];
+  if(ex && ex.kind===me.vaitro && ex.uid===uid){ ex.ts=Date.now(); return; }
+  DB.tokens[tok]={kind:me.vaitro, uid:uid, name:loginDisplay(me).name, ts:Date.now()};
+  save();
+}
 function userTaskKeys(){
   if(!me) return [];
   var keys=[];
@@ -573,7 +596,7 @@ function resetAllPins(){if(confirm("Làm mới toàn bộ mã PIN của anh em? 
 /* ---------- Khởi động ---------- */
 apiGet().then(function(s){ if(s)applyState(s); else {loaded=true;render();} }).catch(function(){ loaded=true; render(); });
 setInterval(pull,8000);
-if("serviceWorker" in navigator){ window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
+if("serviceWorker" in navigator){ window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").then(function(reg){ fbReg=reg; setupPush(); }).catch(function(){}); }); }
 
 /* Nút back của điện thoại: đóng bảng / quay lại chọn người, không thoát app ngay */
 function histPush(){ try{ history.pushState({a:1},""); }catch(e){} }
