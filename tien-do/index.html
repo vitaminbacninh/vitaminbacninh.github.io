@@ -50,6 +50,11 @@
   .hello{font-size:15px;color:var(--fg2);margin-bottom:4px;text-align:center}
   .namegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;align-items:start}
   .nbtn{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 13px;font-size:15.5px;font-weight:700;color:var(--fg);text-align:center;display:flex;flex-direction:column;gap:2px;min-height:58px;justify-content:center}
+  .ava{position:relative;width:var(--s,56px);height:var(--s,56px);border-radius:50%;background:#175C44;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden;flex:0 0 auto;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--line)}
+  .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .ava i{font-style:normal;font-size:calc(var(--s,56px)*.36);letter-spacing:.5px}
+  .nbtn .ava{align-self:center;margin-bottom:6px}
+  .nbtn.oc .ava{background:#FF7A1A}
   .nbtn .r{font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--fg2);margin-top:2px}
   .nbtn.oc .r{color:var(--cam-dam)}
   .nbtn .subs{font-size:11.5px;font-weight:500;color:var(--fg2);margin-top:8px;padding-top:8px;border-top:1px solid var(--line);line-height:1.45}
@@ -229,7 +234,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="11";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="12";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -343,11 +348,20 @@ function render(){
 
 /* ---------- Đăng nhập ---------- */
 var pinState=null;
+/* Ảnh đại diện: lấy ảnh kênh ở vitaminbacninh.github.io/img/kenh/. Muốn dùng ảnh riêng cho một người
+   thì thêm vào AVA_NGUOI (tên người -> đường dẫn ảnh). Không có ảnh thì hiện chữ cái đầu của tên. */
+var AVA_BASE="../img/kenh/";
+var AVA_KENH={"Thổ Địa Bắc Ninh":"thodia.bn","Xoài Trứng Nướng":"xoaitrungnuong","Su Con Mẹ Xoài":"suconmexoai","Mai Mai Bắc Ninh":"maimaibacninh","Bánh Mỳ Cô Phượng":"banhmycophuong","Hương Trố Từ Sơn":"huongtrotuson","U50 Bắc Ninh":"u50bacninh","Bắc Ninh Ăn Gì?":"bacninhangii","Quang Châu Ăn Gì":"quangchauangi","Thổ Địa Từ Sơn":"thodiatuson","Độc Lạ Bắc Ninh":"doclabacninh","Lang Thang Bắc Ninh":"langthang.bacninh","Người Bắc Ninh Chất":"nguoibacninhchat","Thổ Địa Quế Võ":"thodiaquevo","La Cà Bắc Ninh":"lacabacninh7","Bắc Ninh Đi Đâu?":"bacninhdidau","Bắc Ninh Chill":"bacninhchill","Một Ngày Bắc Ninh":"motngaybacninh"};
+var AVA_NGUOI={};
+function avaKenh(ten){var f=AVA_KENH[ten];return f?AVA_BASE+f+".jpg":"";}
+function avaNguoi(p){ if(AVA_NGUOI[p.ten])return AVA_NGUOI[p.ten]; var chs=DB.channels.filter(function(c){return c.pt===p.id;}); for(var i=0;i<chs.length;i++){var u=avaKenh(chs[i].ten); if(u)return u;} return ""; }
+function chuDau(ten){var w=String(ten||"").replace(/[?!.]/g,"").trim().split(/\s+/);if(!w[0])return "?";return (w.length>1?w[w.length-2].charAt(0)+w[w.length-1].charAt(0):w[0].charAt(0)).toUpperCase();}
+function avaHtml(ten,url,size){return '<span class="ava" style="--s:'+(size||56)+'px"><i>'+esc(chuDau(ten))+'</i>'+(url?'<img src="'+esc(url)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</span>';}
 function renderLogin(){
-  var items=DB.people.map(function(p){var chs=DB.channels.filter(function(c){return c.pt===p.id;});var d=loginDisplay(p);return {id:p.id,ten:d.name,role:d.role,oc:p.vaitro==="oc",subs:(chs.length>=2?chs.map(function(c){return c.ten;}).join(", "):"")};});
-  DB.channels.filter(function(c){return !c.pt;}).forEach(function(c){items.push({id:c.id,ten:c.ten,role:"KOL",oc:false,subs:""});});
+  var items=DB.people.map(function(p){var chs=DB.channels.filter(function(c){return c.pt===p.id;});var d=loginDisplay(p);return {id:p.id,ten:d.name,role:d.role,oc:p.vaitro==="oc",ava:avaNguoi(p),subs:(chs.length>=2?chs.map(function(c){return c.ten;}).join(", "):"")};});
+  DB.channels.filter(function(c){return !c.pt;}).forEach(function(c){items.push({id:c.id,ten:c.ten,role:"KOL",oc:false,ava:avaKenh(c.ten),subs:""});});
   app.innerHTML='<div class="login"><div class="hello">Bạn là KOL nào? Chạm vào tên mình.</div><div class="namegrid">'+
-    items.map(function(it){return '<button class="nbtn '+(it.oc?"oc":"")+'" onclick="pickName(\''+it.id+'\')">'+esc(it.ten)+(it.role&&it.role!=="KOL"?'<span class="r">'+esc(it.role)+'</span>':'')+(it.subs?'<span class="subs">'+esc(it.subs)+'</span>':'')+'</button>';}).join("")+
+    items.map(function(it){return '<button class="nbtn '+(it.oc?"oc":"")+'" onclick="pickName(\''+it.id+'\')">'+avaHtml(it.ten,it.ava,56)+esc(it.ten)+(it.role&&it.role!=="KOL"?'<span class="r">'+esc(it.role)+'</span>':'')+(it.subs?'<span class="subs">'+esc(it.subs)+'</span>':'')+'</button>';}).join("")+
     '</div><div class="slogan">'+SLOGAN+'</div></div>';
 }
 function pickName(id){var p=byId(DB.people,id);if(!p){var c=chan(id);p={__chan:true,id:c.id,ten:c.ten,pin:c.pin,_c:c};}pinState={p:p,mode:(p.pin?"enter":"set1"),buf:"",first:"",err:""};renderPin();}
