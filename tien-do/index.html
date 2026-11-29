@@ -229,6 +229,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
+var APP_VER="11";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -245,7 +246,7 @@ function pushBar(){ try{
   } else if(pushErr){
     t="Chưa bật được thông báo. "+pushErr; showBtn=true; lbl="Thử lại";
   } else { b.hidden=true; return; }
-  msg.textContent=t; btn.hidden=!showBtn; btn.textContent=lbl; b.hidden=false;
+  msg.textContent=t+" (bản "+APP_VER+")"; btn.hidden=!showBtn; btn.textContent=lbl; b.hidden=false;
 }catch(e){} }
 function enablePush(){ try{
   if(!("Notification" in window)){ pushBar(); return; }

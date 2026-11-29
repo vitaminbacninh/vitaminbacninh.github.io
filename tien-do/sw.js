@@ -16,14 +16,15 @@ try{
   firebase.messaging();
 }catch(e){ /* không có mạng tới gstatic thì bỏ qua, app vẫn chạy */ }
 
-var CACHE = "vtm-tiendo-v10";
+var CACHE = "vtm-tiendo-v11";
 var ASSETS = [
   "./", "./index.html", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon-32.png"
 ];
 
 self.addEventListener("install", function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }).catch(function(){}));
+  // cache:"reload" để không dính bản cũ trình duyệt còn giữ tạm (GitHub cho giữ 10 phút)
+  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS.map(function(u){ return new Request(u,{cache:"reload"}); })); }).catch(function(){}));
   self.skipWaiting();
 });
 self.addEventListener("activate", function(e){
@@ -37,6 +38,18 @@ self.addEventListener("fetch", function(e){
   var u = e.request.url;
   if (u.indexOf("script.google") > -1 || u.indexOf("googleusercontent") > -1) return; // API: luôn mạng
   if (u.indexOf("gstatic") > -1 || u.indexOf("googleapis") > -1 || u.indexOf("firebase") > -1) return; // phông + firebase: mạng
+  // Trang chính: có mạng thì luôn lấy bản mới nhất, mất mạng mới dùng bản lưu
+  if (e.request.mode === "navigate" || /\/(index\.html)?(\?.*)?$/.test(u)) {
+    e.respondWith(
+      fetch(e.request, {cache:"no-store"}).then(function(r){
+        if (r && r.ok) { var cp = r.clone(); caches.open(CACHE).then(function(c){ c.put("./index.html", cp); }); }
+        return r;
+      }).catch(function(){
+        return caches.match(e.request).then(function(r){ return r || caches.match("./index.html"); });
+      })
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then(function(r){ return r || fetch(e.request); })
   );
