@@ -121,6 +121,7 @@
   <div><div class="t">Tiến độ job Vitamin</div><div class="sub" id="topSub">Bắc Ninh</div></div>
   <div class="who" id="topWho" hidden><b id="whoName"></b><button class="logout" onclick="logout()">Đổi KOL</button></div>
 </div></div>
+<div id="pushbar" hidden style="max-width:720px;margin:10px auto 0;padding:0 14px"><div style="background:#FFF1E4;border:1.5px solid #FF7A1A;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.4;color:#12201A"><span id="pushMsg" style="flex:1;min-width:0"></span><button id="pushBtn" onclick="enablePush()" style="flex:0 0 auto;background:#FF7A1A;color:#fff;border:0;border-radius:20px;padding:8px 14px;font-weight:700;font-size:14px;font-family:inherit">Bật thông báo</button></div></div>
 <div class="wrap" id="app"></div>
 
 <script>
@@ -228,13 +229,39 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLLDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-function setupPush(){ try{
-  if(!me) return;
-  if(!("Notification" in window) || Notification.permission!=="granted") return;
-  if(!fbReg || typeof firebase==="undefined") return;
-  initFirebase(); if(!fbMsg) return;
-  fbMsg.getToken({vapidKey:VAPID, serviceWorkerRegistration:fbReg}).then(function(tok){ if(tok) registerToken(tok); }).catch(function(){});
+var pushOk=false, pushErr="";
+/* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
+function pushBar(){ try{
+  var b=document.getElementById("pushbar"); if(!b) return;
+  var msg=document.getElementById("pushMsg"), btn=document.getElementById("pushBtn");
+  if(!me || pushOk){ b.hidden=true; return; }
+  var t="", showBtn=false, lbl="Bật thông báo";
+  if(!("Notification" in window)){
+    t=/iPhone|iPad|iPod/.test(navigator.userAgent) ? "iPhone chưa nhận được thông báo: phải mở app từ icon ngoài màn hình chính (Safari → Chia sẻ → Thêm vào MH chính), không mở trong Safari." : "Trình duyệt này không hỗ trợ thông báo. Hãy mở bằng Chrome.";
+  } else if(Notification.permission==="denied"){
+    t="Thông báo đang bị chặn. Vào Cài đặt điện thoại → Thông báo → Tiến độ job → bật lên, rồi mở lại app.";
+  } else if(Notification.permission==="default"){
+    t="Bật thông báo để máy báo ngay khi có việc mới."; showBtn=true;
+  } else if(pushErr){
+    t="Chưa bật được thông báo. "+pushErr; showBtn=true; lbl="Thử lại";
+  } else { b.hidden=true; return; }
+  msg.textContent=t; btn.hidden=!showBtn; btn.textContent=lbl; b.hidden=false;
 }catch(e){} }
+function enablePush(){ try{
+  if(!("Notification" in window)){ pushBar(); return; }
+  if(Notification.permission==="granted"){ pushErr=""; setupPush(); return; }
+  Notification.requestPermission().then(function(){ setupPush(); }).catch(function(){ pushBar(); });
+}catch(e){ pushBar(); } }
+function setupPush(){ try{
+  if(!me || !("Notification" in window) || Notification.permission!=="granted"){ pushBar(); return; }
+  if(typeof firebase==="undefined"){ pushErr="Không tải được bộ gửi thông báo (mạng yếu hoặc bị chặn)."; pushBar(); return; }
+  if(!fbReg){ pushBar(); return; }   // service worker chưa sẵn sàng, sẽ gọi lại khi đăng ký xong
+  initFirebase(); if(!fbMsg){ pushErr="Máy này không khởi tạo được bộ gửi thông báo."; pushBar(); return; }
+  fbMsg.getToken({vapidKey:VAPID, serviceWorkerRegistration:fbReg}).then(function(tok){
+    if(tok){ registerToken(tok); pushOk=true; pushErr=""; } else { pushErr="Không lấy được mã thiết bị."; }
+    pushBar();
+  }).catch(function(e){ pushErr="Lỗi: "+((e&&e.message)||e); pushBar(); });
+}catch(e){ pushErr="Lỗi: "+((e&&e.message)||e); pushBar(); } }
 function registerToken(tok){
   if(!tok) return;
   if(!DB.tokens) DB.tokens={};
@@ -342,8 +369,8 @@ function pinDone(){
   else if(s.mode==="set1"){s.first=s.buf;s.buf="";s.mode="set2";s.err="";renderPin();}
   else{if(s.buf===s.first){if(s.p.__chan){s.p._c.pin=s.buf;}else{s.p.pin=s.buf;}save();login(s.p);}else{s.err="Hai lần không khớp, đặt lại";s.buf="";s.first="";s.mode="set1";renderPin();}}
 }
-function login(p){var acc=p.__chan?{id:p.id,ten:p.ten,vaitro:"kenh",chanId:p.id}:p;me=acc;try{sessionStorage.setItem("vtm_me",me.id);}catch(e){}pinState=null;state.filter="all";notifBaseline=null;askNotif();render();}
-function logout(){me=null;try{sessionStorage.removeItem("vtm_me");}catch(e){}notifBaseline=null;render();}
+function login(p){var acc=p.__chan?{id:p.id,ten:p.ten,vaitro:"kenh",chanId:p.id}:p;me=acc;try{sessionStorage.setItem("vtm_me",me.id);}catch(e){}pinState=null;state.filter="all";notifBaseline=null;pushOk=false;pushErr="";askNotif();render();pushBar();}
+function logout(){me=null;pushOk=false;pushErr="";try{sessionStorage.removeItem("vtm_me");}catch(e){}notifBaseline=null;render();pushBar();}
 
 /* ---------- Thẻ việc (một kênh) cho người phụ trách ---------- */
 function stepBar(stage){var h="";for(var i=0;i<STAGES.length;i++)h+='<span style="background:'+(i<=stage?STAGES[i].c:"var(--line)")+'"></span>';return h;}
