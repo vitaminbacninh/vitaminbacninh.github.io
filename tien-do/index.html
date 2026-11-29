@@ -226,7 +226,7 @@ var notifBaseline=null;
 function askNotif(){ try{ if(!("Notification" in window)) return; if(Notification.permission==="granted"){ setupPush(); } else if(Notification.permission==="default"){ Notification.requestPermission().then(function(p){ if(p==="granted") setupPush(); }).catch(function(){}); } }catch(e){} }
 /* Thông báo đẩy qua Firebase (báo cả khi app đóng hẳn) */
 var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do-vitamin.firebaseapp.com",projectId:"tien-do-vitamin",storageBucket:"tien-do-vitamin.firebasestorage.app",messagingSenderId:"246721736176",appId:"1:246721736176:web:d1eba6810856cb822a0135"};
-var VAPID="BMYwLLDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
+var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
 var pushOk=false, pushErr="";
