@@ -234,7 +234,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="12";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="13";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -352,7 +352,7 @@ var pinState=null;
    thì thêm vào AVA_NGUOI (tên người -> đường dẫn ảnh). Không có ảnh thì hiện chữ cái đầu của tên. */
 var AVA_BASE="../img/kenh/";
 var AVA_KENH={"Thổ Địa Bắc Ninh":"thodia.bn","Xoài Trứng Nướng":"xoaitrungnuong","Su Con Mẹ Xoài":"suconmexoai","Mai Mai Bắc Ninh":"maimaibacninh","Bánh Mỳ Cô Phượng":"banhmycophuong","Hương Trố Từ Sơn":"huongtrotuson","U50 Bắc Ninh":"u50bacninh","Bắc Ninh Ăn Gì?":"bacninhangii","Quang Châu Ăn Gì":"quangchauangi","Thổ Địa Từ Sơn":"thodiatuson","Độc Lạ Bắc Ninh":"doclabacninh","Lang Thang Bắc Ninh":"langthang.bacninh","Người Bắc Ninh Chất":"nguoibacninhchat","Thổ Địa Quế Võ":"thodiaquevo","La Cà Bắc Ninh":"lacabacninh7","Bắc Ninh Đi Đâu?":"bacninhdidau","Bắc Ninh Chill":"bacninhchill","Một Ngày Bắc Ninh":"motngaybacninh"};
-var AVA_NGUOI={};
+var AVA_NGUOI={"Bình An":"ava/binh-an.png","Tiến An":"ava/tien-an.png","Thanh Chúc":"ava/thanh-chuc.png","Quốc Đạt":"ava/quoc-dat.png","Thanh Hưng":"ava/thanh-hung.png","Thế Anh":"ava/the-anh.png","Tùng Dương":"ava/tung-duong.png","Đình Ngân":"ava/dinh-ngan.png"};
 function avaKenh(ten){var f=AVA_KENH[ten];return f?AVA_BASE+f+".jpg":"";}
 function avaNguoi(p){ if(AVA_NGUOI[p.ten])return AVA_NGUOI[p.ten]; var chs=DB.channels.filter(function(c){return c.pt===p.id;}); for(var i=0;i<chs.length;i++){var u=avaKenh(chs[i].ten); if(u)return u;} return ""; }
 function chuDau(ten){var w=String(ten||"").replace(/[?!.]/g,"").trim().split(/\s+/);if(!w[0])return "?";return (w.length>1?w[w.length-2].charAt(0)+w[w.length-1].charAt(0):w[0].charAt(0)).toUpperCase();}
