@@ -16,7 +16,7 @@ try{
   firebase.messaging();
 }catch(e){ /* không có mạng tới gstatic thì bỏ qua, app vẫn chạy */ }
 
-var CACHE = "vtm-tiendo-v14";
+var CACHE = "vtm-tiendo-v15";
 var ASSETS = [
   "./", "./index.html", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon-32.png"
