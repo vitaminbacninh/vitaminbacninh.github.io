@@ -237,7 +237,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="15";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="16";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -459,11 +459,12 @@ function taskInfo(t,choSua,jobId){
   var l=[linkA(t.linkCanh,"Cảnh"),linkA(t.linkKhung,"Khung"),linkA(t.link,"Demo")].filter(Boolean);
   if(!t.linkCanh)l.push('<span class="muted">chưa có link cảnh</span>');
   if(!t.linkKhung)l.push('<span class="muted">chưa có khung</span>');
-  else l.push(t.khungGui?'<span style="color:var(--xanh2)">✓ đã gửi khung cho edit '+dmy(isoCua(t.khungGui))+'</span>':'<span class="muted">chưa gửi khung cho edit</span>');
+  else l.push(t.khungGui?'<span style="color:var(--xanh2)">✓ đã gửi khung cho '+(t.khungCho?esc(t.khungCho):'edit')+' '+dmy(isoCua(t.khungGui))+'</span>':'<span class="muted">chưa gửi khung cho edit</span>');
   var h='<div class="tinfo">'+p.join(" · ")+'<br>'+l.join(" · ");
   if(choSua)h+=' · <a href="#" onclick="return taskSheet(\''+jobId+'\',\''+t.chan+'\')" style="color:var(--xanh);font-weight:800">Điền / sửa</a>';
   return h+'</div>';
 }
+var DS_EDIT=["Tùng Dương","Đình Tuế","Bình An","Thế Anh","Tiến An","Trần Quân","Quốc Đạt","Thanh Chúc"];
 function taskSheet(jobId,chanId){
   var job=getJob(jobId),t=job&&taskOf(job,chanId);if(!t)return false;
   var h='<h3>'+esc(chanName(chanId))+' · '+esc(job.khach)+'</h3>';
@@ -473,8 +474,9 @@ function taskSheet(jobId,chanId){
   if(!ql)h+='<div class="meta" style="margin-top:6px">Ngày quay và ngày gửi demo do Account và QL điền.</div>';
   h+='<label class="f">Link cảnh quay <span class="muted" style="font-weight:600">— thư mục Drive chứa cảnh</span></label><input class="inp" id="t_canh" inputmode="url" value="'+esc(t.linkCanh||"")+'" placeholder="Dán link cảnh">';
   h+='<label class="f">Link khung gửi edit</label><input class="inp" id="t_khung" inputmode="url" value="'+esc(t.linkKhung||"")+'" placeholder="Dán link khung">';
+  h+='<label class="f">Gửi khung cho ai edit</label><select class="inp" id="t_cho"><option value="">— Chọn người nhận khung —</option>'+DS_EDIT.concat(t.khungCho&&DS_EDIT.indexOf(t.khungCho)<0?[t.khungCho]:[]).map(function(n){return '<option'+(n===t.khungCho?' selected':'')+'>'+esc(n)+'</option>';}).join("")+'</select>';
   h+='<label class="f">Link demo (nếu có)</label><input class="inp" id="t_link" inputmode="url" value="'+esc(t.link||"")+'" placeholder="Dán link demo">';
-  h+='<div class="meta" style="margin-top:8px">'+(t.khungGui?'✓ Đã báo gửi khung cho edit lúc '+dmy(isoCua(t.khungGui))+(t.khungAi?' ('+esc(t.khungAi)+')':'')+'. <a href="#" onclick="return boGuiKhung(\''+jobId+'\',\''+chanId+'\')" style="color:var(--cam);font-weight:700">Bỏ đánh dấu</a>':'Điền link xong, Account và QL được báo. Gửi khung cho edit rồi thì bấm nút xanh bên dưới.')+'</div>';
+  h+='<div class="meta" style="margin-top:8px">'+(t.khungGui?'✓ Đã báo gửi khung cho '+(t.khungCho?esc(t.khungCho):'edit')+' lúc '+dmy(isoCua(t.khungGui))+(t.khungAi?' ('+esc(t.khungAi)+' báo)':'')+'. <a href="#" onclick="return boGuiKhung(\''+jobId+'\',\''+chanId+'\')" style="color:var(--cam);font-weight:700">Bỏ đánh dấu</a>':'Điền link xong, Account và QL được báo. Gửi khung cho edit rồi thì chọn tên người nhận và bấm nút xanh bên dưới.')+'</div>';
   h+='<div style="margin-top:16px"><button class="btn" id="t_luu" onclick="taskSave(\''+jobId+'\',\''+chanId+'\')">Lưu</button>';
   if(!t.khungGui)h+='<button class="btn xanh" style="margin-top:8px" onclick="taskSave(\''+jobId+'\',\''+chanId+'\',1)">✓ Đã gửi khung cho edit</button>';
   h+='<span></span><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
@@ -483,10 +485,11 @@ function taskSheet(jobId,chanId){
 function boGuiKhung(jobId,chanId){var t=taskOf(getJob(jobId),chanId);if(t){t.khungGui=0;t.up=Date.now();save();closeSheet();render();}return false;}
 function taskSave(jobId,chanId,gui){
   var g=function(id){return document.getElementById(id).value.trim();};
-  var v={ngayQuay:g("t_quay"),ngayDemo:g("t_demo"),linkCanh:g("t_canh"),linkKhung:g("t_khung"),link:g("t_link")};
+  var v={ngayQuay:g("t_quay"),ngayDemo:g("t_demo"),linkCanh:g("t_canh"),linkKhung:g("t_khung"),link:g("t_link"),khungCho:g("t_cho")};
   var sai=["linkCanh","linkKhung","link"].filter(function(k){return v[k]&&!linkOk(v[k]);});
   if(sai.length){alert("Link phải bắt đầu bằng http:// hoặc https://");return;}
   if(gui&&!v.linkKhung){alert("Dán link khung trước rồi mới báo đã gửi cho edit");return;}
+  if(gui&&!v.khungCho){alert("Chọn tên người nhận khung trước đã");return;}
   var ql=me&&me.vaitro==="oc";
   var b=document.getElementById("t_luu");if(b){b.disabled=true;b.textContent="Đang lưu…";}
   var ghi=function(){var job=getJob(jobId),t=job&&taskOf(job,chanId);if(!t){alert("Job này vừa bị đổi, mở lại giúp.");closeSheet();render();return;}
