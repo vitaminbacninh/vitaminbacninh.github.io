@@ -237,7 +237,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="16";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="17";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -289,7 +289,8 @@ function userTaskKeys(){
     else if(me.vaitro==="pt") rel=(chanHandler(t.chan)===me.id);
     else if(me.vaitro==="kenh") rel=(t.chan===me.chanId);
     if(rel) keys.push(job.id+"|"+t.chan);
-    if(me.vaitro==="oc"){ if(t.linkCanh) keys.push(job.id+"|"+t.chan+"|canh|"+(t.canhLuc||0)); if(t.linkKhung) keys.push(job.id+"|"+t.chan+"|khung|"+(t.khungLuc||0)); if(t.khungGui) keys.push(job.id+"|"+t.chan+"|gui|"+t.khungGui); }
+    if(me.vaitro==="oc"){ if(t.linkKhung) keys.push(job.id+"|"+t.chan+"|khung|"+(t.khungLuc||0)); if(t.khungGui) keys.push(job.id+"|"+t.chan+"|gui|"+t.khungGui); }
+    if(t.khungGui && laCuaToi(t)) keys.push(job.id+"|"+t.chan+"|nhan|"+t.khungGui+"|"+(t.khungChoId||""));
   }); });
   return keys;
 }
@@ -303,9 +304,10 @@ function checkNotify(){
     var news=moi.filter(function(k){return k.split("|").length===2;});
     moi.filter(function(k){return k.split("|").length>2;}).forEach(function(k){
       var p=k.split("|"),j=byId(DB.jobs,p[0]),t=j&&taskOf(j,p[1]);if(!t)return;
-      var ai=(p[2]==="canh"?t.canhAi:t.khungAi)||chanName(p[1]);
+      var ai=t.khungAi||chanName(p[1]);
       if(me&&ai===loginDisplay(me).name)return;
-      var body=ai+({canh:" đã điền link cảnh: ",khung:" đã điền link khung: ",gui:" đã gửi khung cho edit: "})[p[2]]+chanName(p[1])+" · "+j.khach;
+      if(p[2]==="gui"&&laCuaToi(t))return; /* đã có thông báo riêng "gửi cho bạn" */
+      var body=ai+({khung:" đã điền link cảnh + khung: ",gui:" đã gửi khung cho "+(t.khungCho||"edit")+": ",nhan:" gửi khung cho bạn edit: "})[p[2]]+chanName(p[1])+" · "+j.khach;
       try{ new Notification("Tiến độ job Vitamin", {body:body, icon:"icon-192.png", tag:"vtm-"+k}); }catch(e){}
     });
     if(news.length){
@@ -376,7 +378,10 @@ function renderLogin(){
     items.map(function(it){return '<button class="nbtn '+(it.oc?"oc":"")+'" onclick="pickName(\''+it.id+'\')">'+avaHtml(it.ten,it.ava,56)+esc(it.ten)+(it.role&&it.role!=="KOL"?'<span class="r">'+esc(it.role)+'</span>':'')+(it.subs?'<span class="subs">'+esc(it.subs)+'</span>':'')+'</button>';}).join("")+
     '</div><div class="slogan">'+SLOGAN+'</div></div>';
 }
-function pickName(id){var p=byId(DB.people,id);if(!p){var c=chan(id);p={__chan:true,id:c.id,ten:c.ten,pin:c.pin,_c:c};}pinState={p:p,mode:(p.pin?"enter":"set1"),buf:"",first:"",err:""};renderPin();}
+function pickName(id){var p=byId(DB.people,id);if(!p){var c=chan(id);p={__chan:true,id:c.id,ten:c.ten,pin:c.pin,_c:c};}
+  /* bản 17: chỉ Account và QL (vai oc) phải nhập PIN; anh em KOL, edit vào thẳng */
+  if(p.__chan||p.vaitro!=="oc"){login(p);return;}
+  pinState={p:p,mode:(p.pin?"enter":"set1"),buf:"",first:"",err:""};renderPin();}
 function renderPin(){
   var s=pinState,title,hint;
   if(s.mode==="enter"){title="Nhập mã PIN";hint="PIN 4 số của "+esc(s.p.ten);}
@@ -456,14 +461,19 @@ function taskInfo(t,choSua,jobId){
   var p=[];
   p.push(t.ngayQuay?'Quay '+dmy(t.ngayQuay):'<span class="muted">chưa có ngày quay</span>');
   p.push(t.ngayDemo?'Demo '+dmy(t.ngayDemo):'<span class="muted">chưa có ngày gửi demo</span>');
-  var l=[linkA(t.linkCanh,"Cảnh"),linkA(t.linkKhung,"Khung"),linkA(t.link,"Demo")].filter(Boolean);
-  if(!t.linkCanh)l.push('<span class="muted">chưa có link cảnh</span>');
-  if(!t.linkKhung)l.push('<span class="muted">chưa có khung</span>');
+  var lk=linkKhungCua(t);
+  var l=[linkA(lk,"Cảnh + khung"),linkA(t.link,"Demo")].filter(Boolean);
+  if(!lk)l.push('<span class="muted">chưa có link cảnh + khung</span>');
   else l.push(t.khungGui?'<span style="color:var(--xanh2)">✓ đã gửi khung cho '+(t.khungCho?esc(t.khungCho):'edit')+' '+dmy(isoCua(t.khungGui))+'</span>':'<span class="muted">chưa gửi khung cho edit</span>');
   var h='<div class="tinfo">'+p.join(" · ")+'<br>'+l.join(" · ");
   if(choSua)h+=' · <a href="#" onclick="return taskSheet(\''+jobId+'\',\''+t.chan+'\')" style="color:var(--xanh);font-weight:800">Điền / sửa</a>';
   return h+'</div>';
 }
+/* bản 17: một ô link chung cho cảnh và khung. Lưu vào linkKhung; linkCanh của bản cũ vẫn giữ nguyên trong dữ liệu. */
+function linkKhungCua(t){return t.linkKhung||t.linkCanh||"";}
+/* người nhận khung: tên trong DS_EDIT, khớp với người trong app theo tên để báo riêng */
+function idNguoi(ten){var a=DB.people||[];for(var i=0;i<a.length;i++)if(a[i].ten===ten)return a[i].id;return "";}
+function laCuaToi(t){if(!me||me.vaitro==="kenh"||!t.khungCho)return false;return t.khungChoId?t.khungChoId===me.id:t.khungCho===me.ten;}
 var DS_EDIT=["Tùng Dương","Đình Tuế","Bình An","Thế Anh","Tiến An","Trần Quân","Quốc Đạt","Thanh Chúc"];
 function taskSheet(jobId,chanId){
   var job=getJob(jobId),t=job&&taskOf(job,chanId);if(!t)return false;
@@ -472,11 +482,11 @@ function taskSheet(jobId,chanId){
   h+='<div class="row" style="gap:10px"><div style="flex:1;min-width:0"><label class="f">Ngày quay</label><input class="inp" id="t_quay" type="date" value="'+esc(t.ngayQuay||"")+'"'+kh+'></div>';
   h+='<div style="flex:1;min-width:0"><label class="f">Ngày gửi demo</label><input class="inp" id="t_demo" type="date" value="'+esc(t.ngayDemo||"")+'"'+kh+'></div></div>';
   if(!ql)h+='<div class="meta" style="margin-top:6px">Ngày quay và ngày gửi demo do Account và QL điền.</div>';
-  h+='<label class="f">Link cảnh quay <span class="muted" style="font-weight:600">— thư mục Drive chứa cảnh</span></label><input class="inp" id="t_canh" inputmode="url" value="'+esc(t.linkCanh||"")+'" placeholder="Dán link cảnh">';
-  h+='<label class="f">Link khung gửi edit</label><input class="inp" id="t_khung" inputmode="url" value="'+esc(t.linkKhung||"")+'" placeholder="Dán link khung">';
+  h+='<label class="f">Link cảnh + khung <span class="muted" style="font-weight:600">— một link Drive chung, dán một lần</span></label><input class="inp" id="t_khung" inputmode="url" value="'+esc(linkKhungCua(t))+'" placeholder="Dán link cảnh + khung">';
+  if(t.linkCanh&&t.linkKhung&&t.linkCanh!==t.linkKhung)h+='<div class="meta" style="margin-top:6px">Link cảnh điền riêng trước đây: '+linkA(t.linkCanh,"mở link cảnh cũ")+'</div>';
   h+='<label class="f">Gửi khung cho ai edit</label><select class="inp" id="t_cho"><option value="">— Chọn người nhận khung —</option>'+DS_EDIT.concat(t.khungCho&&DS_EDIT.indexOf(t.khungCho)<0?[t.khungCho]:[]).map(function(n){return '<option'+(n===t.khungCho?' selected':'')+'>'+esc(n)+'</option>';}).join("")+'</select>';
   h+='<label class="f">Link demo (nếu có)</label><input class="inp" id="t_link" inputmode="url" value="'+esc(t.link||"")+'" placeholder="Dán link demo">';
-  h+='<div class="meta" style="margin-top:8px">'+(t.khungGui?'✓ Đã báo gửi khung cho '+(t.khungCho?esc(t.khungCho):'edit')+' lúc '+dmy(isoCua(t.khungGui))+(t.khungAi?' ('+esc(t.khungAi)+' báo)':'')+'. <a href="#" onclick="return boGuiKhung(\''+jobId+'\',\''+chanId+'\')" style="color:var(--cam);font-weight:700">Bỏ đánh dấu</a>':'Điền link xong, Account và QL được báo. Gửi khung cho edit rồi thì chọn tên người nhận và bấm nút xanh bên dưới.')+'</div>';
+  h+='<div class="meta" style="margin-top:8px">'+(t.khungGui?'✓ Đã báo gửi khung cho '+(t.khungCho?esc(t.khungCho):'edit')+' lúc '+dmy(isoCua(t.khungGui))+(t.khungAi?' ('+esc(t.khungAi)+' báo)':'')+'. <a href="#" onclick="return boGuiKhung(\''+jobId+'\',\''+chanId+'\')" style="color:var(--cam);font-weight:700">Bỏ đánh dấu</a>':'Chọn tên người nhận rồi bấm nút xanh: chỉ người đó (và Account, QL) được báo.')+'</div>';
   h+='<div style="margin-top:16px"><button class="btn" id="t_luu" onclick="taskSave(\''+jobId+'\',\''+chanId+'\')">Lưu</button>';
   if(!t.khungGui)h+='<button class="btn xanh" style="margin-top:8px" onclick="taskSave(\''+jobId+'\',\''+chanId+'\',1)">✓ Đã gửi khung cho edit</button>';
   h+='<span></span><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
@@ -485,24 +495,42 @@ function taskSheet(jobId,chanId){
 function boGuiKhung(jobId,chanId){var t=taskOf(getJob(jobId),chanId);if(t){t.khungGui=0;t.up=Date.now();save();closeSheet();render();}return false;}
 function taskSave(jobId,chanId,gui){
   var g=function(id){return document.getElementById(id).value.trim();};
-  var v={ngayQuay:g("t_quay"),ngayDemo:g("t_demo"),linkCanh:g("t_canh"),linkKhung:g("t_khung"),link:g("t_link"),khungCho:g("t_cho")};
-  var sai=["linkCanh","linkKhung","link"].filter(function(k){return v[k]&&!linkOk(v[k]);});
+  var v={ngayQuay:g("t_quay"),ngayDemo:g("t_demo"),linkKhung:g("t_khung"),link:g("t_link"),khungCho:g("t_cho")};
+  var sai=["linkKhung","link"].filter(function(k){return v[k]&&!linkOk(v[k]);});
   if(sai.length){alert("Link phải bắt đầu bằng http:// hoặc https://");return;}
-  if(gui&&!v.linkKhung){alert("Dán link khung trước rồi mới báo đã gửi cho edit");return;}
+  if(gui&&!v.linkKhung){alert("Dán link cảnh + khung trước rồi mới báo đã gửi cho edit");return;}
   if(gui&&!v.khungCho){alert("Chọn tên người nhận khung trước đã");return;}
   var ql=me&&me.vaitro==="oc";
   var b=document.getElementById("t_luu");if(b){b.disabled=true;b.textContent="Đang lưu…";}
   var ghi=function(){var job=getJob(jobId),t=job&&taskOf(job,chanId);if(!t){alert("Job này vừa bị đổi, mở lại giúp.");closeSheet();render();return;}
     var ai=me?loginDisplay(me).name:"";
-    if(v.linkCanh&&v.linkCanh!==t.linkCanh){t.canhLuc=Date.now();t.canhAi=ai;}
-    if(v.linkKhung&&v.linkKhung!==t.linkKhung){t.khungLuc=Date.now();t.khungAi=ai;t.khungGui=0;}
+    if(v.linkKhung&&v.linkKhung!==linkKhungCua(t)){t.khungLuc=Date.now();t.khungAi=ai;t.khungGui=0;}
     if(gui){t.khungGui=Date.now();t.khungAi=ai;}
+    t.khungChoId=idNguoi(v.khungCho);
     for(var k in v){if(!ql&&(k==="ngayQuay"||k==="ngayDemo"))continue;t[k]=v[k];}
     t.up=Date.now();save();closeSheet();render();};
   /* lấy bản mới nhất trước khi ghi để không đè mất việc người khác vừa nhập */
   apiGet().then(function(s){if(s)DB=s;ghi();}).catch(ghi);
 }
 function setLink(jobId,chanId,v){var t=taskOf(getJob(jobId),chanId);if(t){t.link=v;t.up=Date.now();save();}}
+
+/* ---------- Việc edit của tôi: khung anh em gửi cho mình ---------- */
+function khungCuaToi(){
+  var out=[];DB.jobs.forEach(function(job){job.tasks.forEach(function(t){if(t.khungGui&&laCuaToi(t))out.push({job:job,t:t});});});
+  out.sort(function(a,b){var da=a.t.stage>=DONE?1:0,db=b.t.stage>=DONE?1:0;return da-db||b.t.khungGui-a.t.khungGui;});
+  return out;
+}
+function khungBlock(){
+  var ds=khungCuaToi();if(!ds.length)return '';
+  var con=ds.filter(function(m){return m.t.stage<DONE;});
+  var h='<h2>Khung gửi cho bạn edit ('+con.length+')</h2><div class="card">';
+  h+=ds.map(function(m){var t=m.t,job=m.job,s=STAGES[t.stage],hi=hanInfo(job.han,t.stage);
+    return '<div class="jrow"><div class="jr-top"><b>'+esc(chanName(t.chan))+' · '+esc(job.khach)+'</b><span class="han '+hi.cls+'">'+hi.txt+'<span class="d">hạn '+dmy(job.han)+'</span></span></div>'+
+      '<div class="jr-mid"><span class="pill" style="background:'+s.c+'">'+s.t+'</span>'+(linkOk(linkKhungCua(t))?'<a class="btn sm" style="flex:1;text-align:center;text-decoration:none" href="'+esc(linkKhungCua(t))+'" target="_blank" rel="noopener">Mở link cảnh + khung</a>':'')+'</div>'+
+      '<div class="tinfo">'+esc(t.khungAi||"Anh em")+' gửi '+dmy(isoCua(t.khungGui))+(t.ngayDemo?' · hẹn demo '+dmy(t.ngayDemo):'')+(job.ghichu?'<br>📝 '+esc(job.ghichu):'')+'</div></div>';
+  }).join("");
+  return h+'</div>';
+}
 
 /* ---------- Màn người phụ trách ---------- */
 function channelBlocks(personId){
@@ -519,6 +547,7 @@ function renderMine(){
   var chs=DB.channels.filter(function(c){return c.pt===me.id;}).map(function(c){return c.ten;});
   var h='<div class="hint">Bạn phụ trách: '+(chs.length?esc(chs.join(", ")):"chưa phụ trách KOL nào")+'. Chạm nút cam khi xong một bước — Account thấy ngay.</div>';
   var r=channelBlocks(me.id);
+  h+=khungBlock();
   if(!r.blocks.length){app.innerHTML=h+'<div class="empty">Chưa có việc nào cho KOL của bạn.<br>Khi Account tạo job có KOL bạn phụ trách, việc sẽ hiện ở đây.</div>';return;}
   h+='<h2>Việc của bạn ('+r.act+')</h2>'+r.blocks.join("");
   app.innerHTML=h;
@@ -563,6 +592,7 @@ function renderBoard(){
   var h='';
   // nếu Account cũng phụ trách kênh -> việc của bạn
   var r=channelBlocks(me.id);
+  h+=khungBlock();
   if(r.blocks.length){
     h+='<h2>KOL bạn phụ trách <span class="s">· tự nhập</span></h2>'+r.blocks.join("");
   }
@@ -713,7 +743,7 @@ function delPkg(id){if(confirm("Xóa gói này? Job đã tạo vẫn giữ.")){D
 function managePeople(){
   var h='<h3>Người & mã PIN</h3><div class="hint">Account và QL thấy toàn bộ, kể cả mã PIN của anh em để nhắc khi ai quên. Người phụ trách chỉ thấy KOL của mình. PIN trống = tự đặt khi đăng nhập lần đầu.</div>';
   h+=DB.people.map(function(p){
-    return '<div class="prow"><span class="nm">'+esc(p.ten)+'<small>'+roleLabel(p)+' · PIN: '+(p.pin?'<span class="pinso">'+esc(p.pin)+'</span>':"chưa đặt")+'</small></span><button class="btn ghost sm" onclick="resetPin(\''+p.id+'\')">Xóa PIN</button><button class="btn ghost sm" onclick="delPerson(\''+p.id+'\')">Xóa</button></div>';
+    return '<div class="prow"><span class="nm">'+esc(p.ten)+'<small>'+roleLabel(p)+(p.vaitro==="oc"?' · PIN: '+(p.pin?'<span class="pinso">'+esc(p.pin)+'</span>':"chưa đặt"):' · vào thẳng, không cần PIN')+'</small></span><button class="btn ghost sm" onclick="resetPin(\''+p.id+'\')">Xóa PIN</button><button class="btn ghost sm" onclick="delPerson(\''+p.id+'\')">Xóa</button></div>';
   }).join("");
   var tuDn=DB.channels.filter(function(c){return !c.pt;});
   if(tuDn.length)h+='<div class="muted" style="font-size:12px;font-weight:700;margin-top:12px">KOL tự đăng nhập</div>'+tuDn.map(function(c){return '<div class="prow"><span class="nm">'+esc(c.ten)+'<small>KOL · PIN: '+(c.pin?'<span class="pinso">'+esc(c.pin)+'</span>':"chưa đặt")+'</small></span><button class="btn ghost sm" onclick="resetChanPin(\''+c.id+'\')">Xóa PIN</button></div>';}).join("");
