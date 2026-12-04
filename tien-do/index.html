@@ -104,6 +104,10 @@
   .sbox b{display:block;font-size:24px;font-weight:800;line-height:1}
   .sbox span{font-size:11px;color:var(--fg2);font-weight:600}
   .sbox.tre b{color:var(--tre)} .sbox.soon b{color:var(--soon)}
+  .sum.c4{grid-template-columns:repeat(4,1fr);gap:7px}
+  .sum.c4 .sbox{padding:11px 4px}
+  .sbox.dt{border-color:var(--cam);background:#FFF7F0;cursor:pointer}
+  .sbox.dt b{font-size:17px;line-height:24px;color:var(--cam-dam);white-space:nowrap}
   .ov{position:fixed;inset:0;background:rgba(10,20,15,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
   .sheet{background:var(--bg);width:100%;max-width:720px;border-radius:20px 20px 0 0;padding:18px var(--padR) calc(20px + env(safe-area-inset-bottom,0px)) var(--padL);max-height:92vh;overflow:auto}
   .sheet h3{margin:2px 0 14px;font-size:18px;font-weight:800}
@@ -154,6 +158,25 @@ var GIA_LE={
 function giaLe(cid){var c=chan(cid);var g=c&&GIA_LE[c.ten];return g?g[0]:0;}
 function giaLeTxt(cid){var c=chan(cid);var g=c&&GIA_LE[c.ten];return g?g[1]:"chưa có giá lẻ";}
 function goiTen(job){if(job.goiId===LE_ID)return "Booking lẻ";var g=pkg(job.goiId);return g?"Gói "+g.ten:"";}
+/* Tổng doanh thu: chỉ QC (Thanh Hưng) và Account (Thanh Chúc) thấy (anh Ngân dặn 04/12/2026) */
+var XEM_DT=["p_hung","p_chuc"];
+function xemDT(){return !!me&&me.vaitro==="oc"&&XEM_DT.indexOf(me.id)>-1;}
+function fmtTr(n){n=parseInt(n,10)||0;if(n>=1e9)return (Math.round(n/1e7)/100).toLocaleString("vi-VN")+" tỷ";return (Math.round(n/1e5)/10).toLocaleString("vi-VN")+"tr";}
+function tongDT(list){return list.reduce(function(s,j){return s+(parseInt(j.tien,10)||0);},0);}
+function dtSheet(){
+  if(!xemDT())return;
+  var js=DB.jobs,act=js.filter(jobActive),xong=js.filter(function(j){return !jobActive(j);}),thieu=js.filter(function(j){return !(parseInt(j.tien,10)||0);});
+  var th={};js.forEach(function(j){var k=(j.han||"").slice(0,7)||"?";(th[k]=th[k]||[]).push(j);});
+  function dong(a,b){return '<div class="prow"><span class="nm">'+a+'</span><b style="white-space:nowrap">'+b+'</b></div>';}
+  var h='<h3>Tổng doanh thu</h3><div style="font-size:30px;font-weight:800;color:var(--cam-dam);margin:2px 0 10px">'+(fmtTien(tongDT(js))||"0đ")+'</div>';
+  h+=dong('Job đang chạy <small>'+act.length+' job</small>',fmtTien(tongDT(act))||"0đ");
+  h+=dong('Job đã xong <small>'+xong.length+' job</small>',fmtTien(tongDT(xong))||"0đ");
+  h+='<h2 style="margin-top:14px">Theo tháng <span class="s">· tính theo hạn job</span></h2>';
+  h+=Object.keys(th).sort().map(function(k){var m=k.split("-");return dong('Tháng '+(m[1]?parseInt(m[1],10)+'/'+m[0]:'chưa có hạn')+' <small>'+th[k].length+' job</small>',fmtTien(tongDT(th[k]))||"0đ");}).join("");
+  if(thieu.length)h+='<h2 style="margin-top:14px;color:var(--tre)">'+thieu.length+' job chưa nhập số tiền</h2><div class="meta">Chưa tính vào tổng: '+thieu.map(function(j){return esc(j.khach);}).join(", ")+'. Bấm "Sửa / đổi kênh" ở job để điền.</div>';
+  h+='<div class="meta" style="margin-top:12px">Chỉ QC và Account thấy mục này.</div><div style="margin-top:14px"><button class="btn ghost" onclick="closeSheet()">Đóng</button></div>';
+  openSheet(h);
+}
 function fmtTien(n){n=parseInt(n,10)||0;if(!n)return "";return n.toLocaleString("vi-VN")+"đ";}
 
 /* ---------- Dữ liệu ---------- */
@@ -237,7 +260,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="17";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="18";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -600,10 +623,12 @@ function renderBoard(){
   var act=jobs.filter(jobActive),tre=act.filter(jobTre);
   var soon=act.filter(function(j){return !jobTre(j)&&j.tasks.some(function(t){var i=hanInfo(j.han,t.stage);return i.days===0||i.days===1;});});
   h+='<h2>Toàn bộ job</h2>';
-  h+='<div class="sum">'+
+  var dt=xemDT();
+  h+='<div class="sum'+(dt?' c4':'')+'">'+
     '<div class="sbox"><b>'+act.length+'</b><span>job đang chạy</span></div>'+
     '<div class="sbox tre"><b>'+tre.length+'</b><span>job có trễ</span></div>'+
-    '<div class="sbox soon"><b>'+soon.length+'</b><span>sắp tới hạn</span></div></div>';
+    '<div class="sbox soon"><b>'+soon.length+'</b><span>sắp tới hạn</span></div>'+
+    (dt?'<div class="sbox dt" onclick="dtSheet()"><b>'+fmtTr(tongDT(DB.jobs))+'</b><span>tổng doanh thu</span></div>':'')+'</div>';
   // tiến độ theo người phụ trách
   var handlers=DB.people.filter(function(p){return DB.channels.some(function(c){return c.pt===p.id;});});
   var any=false,chart='<h2>Tiến độ anh em</h2>';
