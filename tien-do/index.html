@@ -163,6 +163,20 @@ var XEM_DT=["p_hung","p_chuc"];
 function xemDT(){return !!me&&me.vaitro==="oc"&&XEM_DT.indexOf(me.id)>-1;}
 function fmtTr(n){n=parseInt(n,10)||0;if(n>=1e9)return (Math.round(n/1e7)/100).toLocaleString("vi-VN")+" tỷ";return (Math.round(n/1e5)/10).toLocaleString("vi-VN")+"tr";}
 function tongDT(list){return list.reduce(function(s,j){return s+(parseInt(j.tien,10)||0);},0);}
+/* Tiền từng kênh của một job. KHÔNG tự chia job gói: chỉ lấy số Account điền (t.tien) hoặc số suy ra chắc chắn
+   (job còn đúng 1 kênh chưa điền; booking lẻ mà tiền còn lại đúng bằng giá lẻ các kênh cộng lại). Phần còn lại trả ở du. */
+function chiaTien(job){
+  var du=parseInt(job.tien,10)||0,out={},trong=[];
+  job.tasks.forEach(function(t){var v=parseInt(t.tien,10)||0;if(v){out[t.chan]=v;du-=v;}else trong.push(t);});
+  if(trong.length&&du>0){
+    if(trong.length===1){out[trong[0].chan]=du;du=0;}
+    else if(job.goiId===LE_ID){var sl=trong.reduce(function(a,t){return a+giaLe(t.chan);},0);if(sl===du){trong.forEach(function(t){out[t.chan]=giaLe(t.chan);});du=0;}}
+  }
+  return {kenh:out,du:du};
+}
+var dtThang="";
+function dtChon(m){var s0=document.querySelector(".sheet"),y=s0?s0.scrollTop:0;dtThang=m;closeSheet();dtSheet();var s1=document.querySelector(".sheet");if(s1)s1.scrollTop=y;}
+function thangTxt(k){var m=(k||"").split("-");return m[1]?parseInt(m[1],10)+'/'+m[0]:'chưa có hạn';}
 function dtSheet(){
   if(!xemDT())return;
   var js=DB.jobs,act=js.filter(jobActive),xong=js.filter(function(j){return !jobActive(j);}),thieu=js.filter(function(j){return !(parseInt(j.tien,10)||0);});
@@ -172,7 +186,19 @@ function dtSheet(){
   h+=dong('Job đang chạy <small>'+act.length+' job</small>',fmtTien(tongDT(act))||"0đ");
   h+=dong('Job đã xong <small>'+xong.length+' job</small>',fmtTien(tongDT(xong))||"0đ");
   h+='<h2 style="margin-top:14px">Theo tháng <span class="s">· tính theo hạn job</span></h2>';
-  h+=Object.keys(th).sort().map(function(k){var m=k.split("-");return dong('Tháng '+(m[1]?parseInt(m[1],10)+'/'+m[0]:'chưa có hạn')+' <small>'+th[k].length+' job</small>',fmtTien(tongDT(th[k]))||"0đ");}).join("");
+  h+=Object.keys(th).sort().map(function(k){return dong('Tháng '+thangTxt(k)+' <small>'+th[k].length+' job</small>',fmtTien(tongDT(th[k]))||"0đ");}).join("");
+  /* bản 19: theo từng kênh, lọc theo tháng (tháng tính theo hạn đăng của kênh đó) */
+  var kenh={},mset={},chua=0,chuaJob=[];
+  js.forEach(function(j){var c=chiaTien(j),trongThang=false;
+    j.tasks.forEach(function(t){var m=(hanCua(j,t)||"").slice(0,7)||"?";mset[m]=1;if(dtThang&&m!==dtThang)return;trongThang=true;var v=c.kenh[t.chan];if(v==null)return;var o=kenh[t.chan]=kenh[t.chan]||{v:0,n:0};o.v+=v;o.n++;});
+    if(c.du!==0&&trongThang){chua+=c.du;chuaJob.push(j);}
+  });
+  if(dtThang&&!mset[dtThang])mset[dtThang]=1;
+  h+='<h2 style="margin-top:16px">Theo kênh <span class="s">· tính theo hạn đăng từng kênh</span></h2>';
+  h+='<div class="chips" style="margin:6px 0 2px"><button class="chip '+(dtThang===""?"on":"")+'" onclick="dtChon(\'\')">Tất cả</button>'+Object.keys(mset).sort().map(function(k){return '<button class="chip '+(dtThang===k?"on":"")+'" onclick="dtChon(\''+k+'\')">Tháng '+thangTxt(k)+'</button>';}).join("")+'</div>';
+  var ids=Object.keys(kenh).sort(function(a,b){return kenh[b].v-kenh[a].v;});
+  h+=ids.length?ids.map(function(id){return dong(esc(chanName(id))+' <small>'+kenh[id].n+' job</small>',fmtTien(kenh[id].v)||"0đ");}).join(""):'<div class="meta">Chưa có kênh nào có tiền ở mục này.</div>';
+  if(chuaJob.length)h+='<h2 style="margin-top:14px;color:var(--tre)">Chưa chia cho kênh: '+(fmtTien(chua)||"0đ")+'</h2><div class="meta">'+chuaJob.length+' job nhiều kênh chưa điền đủ tiền từng kênh, hoặc tiền các kênh cộng lại lệch tiền job: '+chuaJob.map(function(j){return esc(j.khach);}).join(", ")+'. Vào job, bấm "Điền / sửa" ở từng kênh rồi điền ô "Tiền kênh này".</div>';
   if(thieu.length)h+='<h2 style="margin-top:14px;color:var(--tre)">'+thieu.length+' job chưa nhập số tiền</h2><div class="meta">Chưa tính vào tổng: '+thieu.map(function(j){return esc(j.khach);}).join(", ")+'. Bấm "Sửa / đổi kênh" ở job để điền.</div>';
   h+='<div class="meta" style="margin-top:12px">Chỉ QC và Account thấy mục này.</div><div style="margin-top:14px"><button class="btn ghost" onclick="closeSheet()">Đóng</button></div>';
   openSheet(h);
@@ -260,7 +286,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="18";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="19";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -363,7 +389,10 @@ function hanInfo(han,stage){
 function dmy(han){var p=(han||"").split("-");return p.length===3?(p[2]+"/"+p[1]):han;}
 function timeAgo(t){var d=Date.now()-t;var m=Math.round(d/60000);if(m<1)return "vừa xong";if(m<60)return m+" phút trước";var h=Math.round(m/60);if(h<24)return h+" giờ trước";return Math.round(h/24)+" ngày trước";}
 function jobActive(job){return job.tasks.some(function(t){return t.stage<DONE;});}
-function jobTre(job){return job.tasks.some(function(t){return hanInfo(job.han,t.stage).tre;});}
+/* bản 19: mỗi kênh trong job có thể có hạn đăng riêng (t.han); chưa điền thì theo hạn chung của job */
+function hanCua(job,t){return (t&&t.han)||job.han;}
+function jobHan(job){var a=job.tasks.filter(function(t){return t.stage<DONE;}).map(function(t){return hanCua(job,t);}).sort();return a[0]||job.han;}
+function jobTre(job){return job.tasks.some(function(t){return hanInfo(hanCua(job,t),t.stage).tre;});}
 function jobAvg(job){if(!job.tasks.length)return 0;return Math.round(job.tasks.reduce(function(s,t){return s+t.stage;},0)/job.tasks.length/DONE*100);}
 function getJob(id){return byId(DB.jobs,id);}
 function taskOf(job,chanId){return job.tasks.filter(function(t){return t.chan===chanId;})[0];}
@@ -431,13 +460,13 @@ function logout(){me=null;pushOk=false;pushErr="";try{sessionStorage.removeItem(
 function stepBar(stage){var h="";for(var i=0;i<STAGES.length;i++)h+='<span style="background:'+(i<=stage?STAGES[i].c:"var(--line)")+'"></span>';return h;}
 function stagePill(stage){var s=STAGES[stage];return '<span class="pill" style="background:'+s.c+'"><span class="dot" style="background:#fff"></span>'+s.t+'</span>';}
 function taskCard(job,t){
-  var hi=hanInfo(job.han,t.stage),tag="";
+  var hi=hanInfo(hanCua(job,t),t.stage),tag="";
   if(hi.tre)tag='<span class="tag">⚠ Trễ hạn</span>';
   else if(hi.days===0||hi.days===1)tag='<span class="tag soon">Sắp tới hạn</span>';
   var g=pkg(job.goiId);
   var h='<div class="card"><div class="jobtop"><div style="min-width:0"><div class="ch">'+esc(chanName(t.chan))+'</div>'+
     '<div class="goiLine">'+esc(job.khach)+(goiTen(job)?' · '+esc(goiTen(job)):'')+'</div></div>'+
-    '<div class="han '+hi.cls+'">'+hi.txt+'<span class="d">hạn '+dmy(job.han)+'</span></div></div>';
+    '<div class="han '+hi.cls+'">'+hi.txt+'<span class="d">hạn '+dmy(hanCua(job,t))+'</span></div></div>';
   h+='<div style="margin-top:10px">'+stagePill(t.stage)+' '+tag+'</div>';
   h+='<div class="steps">'+stepBar(t.stage)+'</div>';
   if(t.stage<DONE)
@@ -464,9 +493,9 @@ function dpCard(job){
     '<div class="han '+hcls+'">'+htxt+'<span class="d">hạn '+dmy(job.han)+'</span></div></div>';
   h+='<div class="ovbar"><span style="width:'+jobAvg(job)+'%"></span></div>';
   h+='<div class="chrows">'+job.tasks.map(function(t){
-    var s=STAGES[t.stage],at=hanInfo(job.han,t.stage),ph=chanHandler(t.chan);
+    var s=STAGES[t.stage],at=hanInfo(hanCua(job,t),t.stage),ph=chanHandler(t.chan);
     return '<div class="chrow"><div class="cn"><div class="cn-nm">'+esc(chanName(t.chan))+'</div>'+
-      '<div class="cn-sub">'+(ph?esc(personName(ph)):"chưa giao ai")+(at.tre?' <span class="tre-tag">trễ</span>':'')+'</div>'+taskInfo(t,true,job.id)+'</div>'+
+      '<div class="cn-sub">'+(ph?esc(personName(ph)):"chưa giao ai")+(at.tre?' <span class="tre-tag">trễ</span>':'')+(t.stage>=DONE?' · <a href="#" onclick="return moLai(\''+job.id+'\',\''+t.chan+'\')" style="color:var(--cam);font-weight:700">Mở lại</a>':'')+'</div>'+taskInfo(t,true,job.id)+'</div>'+
       '<span class="pill" style="background:'+s.c+'">'+s.t+'</span></div>';
   }).join("")+'</div>';
   h+='<div class="meta"><a href="#" onclick="return editJob(\''+job.id+'\')" style="color:var(--cam);font-weight:700">Sửa / đổi kênh</a></div></div>';
@@ -482,6 +511,7 @@ function linkOk(u){return /^https?:\/\//i.test(u||"");}
 function linkA(u,nhan){return linkOk(u)?'<a href="'+esc(u)+'" target="_blank" rel="noopener" style="color:var(--cam);font-weight:700">'+nhan+'</a>':'';}
 function taskInfo(t,choSua,jobId){
   var p=[];
+  if(t.han)p.push('<b>Hạn đăng '+dmy(t.han)+'</b>');
   p.push(t.ngayQuay?'Quay '+dmy(t.ngayQuay):'<span class="muted">chưa có ngày quay</span>');
   p.push(t.ngayDemo?'Demo '+dmy(t.ngayDemo):'<span class="muted">chưa có ngày gửi demo</span>');
   var lk=linkKhungCua(t);
@@ -504,7 +534,11 @@ function taskSheet(jobId,chanId){
   var ql=me&&me.vaitro==="oc",kh=ql?"":" disabled";
   h+='<div class="row" style="gap:10px"><div style="flex:1;min-width:0"><label class="f">Ngày quay</label><input class="inp" id="t_quay" type="date" value="'+esc(t.ngayQuay||"")+'"'+kh+'></div>';
   h+='<div style="flex:1;min-width:0"><label class="f">Ngày gửi demo</label><input class="inp" id="t_demo" type="date" value="'+esc(t.ngayDemo||"")+'"'+kh+'></div></div>';
-  if(!ql)h+='<div class="meta" style="margin-top:6px">Ngày quay và ngày gửi demo do Account và QL điền.</div>';
+  if(ql){
+    h+='<div class="row" style="gap:10px"><div style="flex:1;min-width:0"><label class="f">Hạn đăng kênh này</label><input class="inp" id="t_han" type="date" value="'+esc(t.han||"")+'"></div>';
+    h+='<div style="flex:1;min-width:0"><label class="f">Tiền kênh này (đ)</label><input class="inp" id="t_tien" type="number" inputmode="numeric" value="'+(parseInt(t.tien,10)||"")+'" placeholder="để trống nếu chưa chia"></div></div>';
+    h+='<div class="meta" style="margin-top:6px">Hạn đăng để trống thì theo hạn chung của job ('+dmy(job.han)+'). Tiền kênh dùng cho bảng doanh thu theo kênh'+(job.tien?', cả job là '+fmtTien(job.tien):'')+'.</div>';
+  }else h+='<div class="meta" style="margin-top:6px">Hạn đăng kênh này: '+dmy(hanCua(job,t))+'. Hạn đăng, ngày quay và ngày gửi demo do Account và QL điền.</div>';
   h+='<label class="f">Link cảnh + khung <span class="muted" style="font-weight:600">— một link Drive chung, dán một lần</span></label><input class="inp" id="t_khung" inputmode="url" value="'+esc(linkKhungCua(t))+'" placeholder="Dán link cảnh + khung">';
   if(t.linkCanh&&t.linkKhung&&t.linkCanh!==t.linkKhung)h+='<div class="meta" style="margin-top:6px">Link cảnh điền riêng trước đây: '+linkA(t.linkCanh,"mở link cảnh cũ")+'</div>';
   h+='<label class="f">Gửi khung cho ai edit</label><select class="inp" id="t_cho"><option value="">— Chọn người nhận khung —</option>'+DS_EDIT.concat(t.khungCho&&DS_EDIT.indexOf(t.khungCho)<0?[t.khungCho]:[]).map(function(n){return '<option'+(n===t.khungCho?' selected':'')+'>'+esc(n)+'</option>';}).join("")+'</select>';
@@ -524,6 +558,7 @@ function taskSave(jobId,chanId,gui){
   if(gui&&!v.linkKhung){alert("Dán link cảnh + khung trước rồi mới báo đã gửi cho edit");return;}
   if(gui&&!v.khungCho){alert("Chọn tên người nhận khung trước đã");return;}
   var ql=me&&me.vaitro==="oc";
+  var eH=document.getElementById("t_han"),eT=document.getElementById("t_tien"),vHan=eH?eH.value:null,vTien=eT?eT.value:null;
   var b=document.getElementById("t_luu");if(b){b.disabled=true;b.textContent="Đang lưu…";}
   var ghi=function(){var job=getJob(jobId),t=job&&taskOf(job,chanId);if(!t){alert("Job này vừa bị đổi, mở lại giúp.");closeSheet();render();return;}
     var ai=me?loginDisplay(me).name:"";
@@ -531,10 +566,13 @@ function taskSave(jobId,chanId,gui){
     if(gui){t.khungGui=Date.now();t.khungAi=ai;}
     t.khungChoId=idNguoi(v.khungCho);
     for(var k in v){if(!ql&&(k==="ngayQuay"||k==="ngayDemo"))continue;t[k]=v[k];}
+    if(ql&&vHan!==null)t.han=vHan;
+    if(ql&&vTien!==null)t.tien=parseInt(vTien,10)||0;
     t.up=Date.now();save();closeSheet();render();};
   /* lấy bản mới nhất trước khi ghi để không đè mất việc người khác vừa nhập */
   apiGet().then(function(s){if(s)DB=s;ghi();}).catch(ghi);
 }
+function moLai(jobId,chanId){if(confirm("Mở lại kênh này về bước Đã duyệt · chờ đăng?"))adv(jobId,chanId,-1);return false;}
 function setLink(jobId,chanId,v){var t=taskOf(getJob(jobId),chanId);if(t){t.link=v;t.up=Date.now();save();}}
 
 /* ---------- Việc edit của tôi: khung anh em gửi cho mình ---------- */
@@ -547,8 +585,8 @@ function khungBlock(){
   var ds=khungCuaToi();if(!ds.length)return '';
   var con=ds.filter(function(m){return m.t.stage<DONE;});
   var h='<h2>Khung gửi cho bạn edit ('+con.length+')</h2><div class="card">';
-  h+=ds.map(function(m){var t=m.t,job=m.job,s=STAGES[t.stage],hi=hanInfo(job.han,t.stage);
-    return '<div class="jrow"><div class="jr-top"><b>'+esc(chanName(t.chan))+' · '+esc(job.khach)+'</b><span class="han '+hi.cls+'">'+hi.txt+'<span class="d">hạn '+dmy(job.han)+'</span></span></div>'+
+  h+=ds.map(function(m){var t=m.t,job=m.job,s=STAGES[t.stage],hi=hanInfo(hanCua(job,t),t.stage);
+    return '<div class="jrow"><div class="jr-top"><b>'+esc(chanName(t.chan))+' · '+esc(job.khach)+'</b><span class="han '+hi.cls+'">'+hi.txt+'<span class="d">hạn '+dmy(hanCua(job,t))+'</span></span></div>'+
       '<div class="jr-mid"><span class="pill" style="background:'+s.c+'">'+s.t+'</span>'+(linkOk(linkKhungCua(t))?'<a class="btn sm" style="flex:1;text-align:center;text-decoration:none" href="'+esc(linkKhungCua(t))+'" target="_blank" rel="noopener">Mở link cảnh + khung</a>':'')+'</div>'+
       '<div class="tinfo">'+esc(t.khungAi||"Anh em")+' gửi '+dmy(isoCua(t.khungGui))+(t.ngayDemo?' · hẹn demo '+dmy(t.ngayDemo):'')+(job.ghichu?'<br>📝 '+esc(job.ghichu):'')+'</div></div>';
   }).join("");
@@ -577,10 +615,10 @@ function renderMine(){
 }
 
 /* ---------- Màn một kênh (kênh tự nhập) ---------- */
-function byHan(x,y){var dx=hanInfo(x.job.han,x.t.stage),dy=hanInfo(y.job.han,y.t.stage);var a=x.t.stage>=DONE?99999:(dx.days==null?9999:dx.days),b=y.t.stage>=DONE?99999:(dy.days==null?9999:dy.days);return a-b;}
+function byHan(x,y){var dx=hanInfo(hanCua(x.job,x.t),x.t.stage),dy=hanInfo(hanCua(y.job,y.t),y.t.stage);var a=x.t.stage>=DONE?99999:(dx.days==null?9999:dx.days),b=y.t.stage>=DONE?99999:(dy.days==null?9999:dy.days);return a-b;}
 function jobRow(job,t){
-  var hi=hanInfo(job.han,t.stage),s=STAGES[t.stage];
-  var h='<div class="jrow"><div class="jr-top"><b>'+esc(job.khach)+'</b><span class="han '+hi.cls+'">'+hi.txt+'<span class="d">hạn '+dmy(job.han)+'</span></span></div>';
+  var hi=hanInfo(hanCua(job,t),t.stage),s=STAGES[t.stage];
+  var h='<div class="jrow"><div class="jr-top"><b>'+esc(job.khach)+'</b><span class="han '+hi.cls+'">'+hi.txt+'<span class="d">hạn '+dmy(hanCua(job,t))+'</span></span></div>';
   h+='<div class="jr-mid"><span class="pill" style="background:'+s.c+'">'+s.t+'</span>';
   if(t.stage<DONE) h+='<button class="btn sm" style="flex:1" onclick="adv(\''+job.id+'\',\''+t.chan+'\',1)">'+STAGES[t.stage+1].t+'</button>';
   else h+='<span style="flex:1;color:var(--xanh2);font-weight:700;font-size:14px">✓ Đã đăng</span>';
@@ -595,7 +633,7 @@ function chanCard(cid,list,showName){
   var h='<div class="card">';
   if(showName) h+='<div class="ch" style="margin-bottom:2px">'+esc(chanName(cid))+'</div>';
   h+=act.length?act.map(function(m){return jobRow(m.job,m.t);}).join(""):'<div class="muted" style="font-size:13px;padding:4px 0">'+(list.length?'Không còn việc đang chạy.':'Chưa có job nào.')+'</div>';
-  if(done.length)h+='<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:7px"><div class="muted" style="font-size:12px;margin-bottom:2px">Đã đăng — bấm "Mở lại" nếu lỡ bấm nhầm:</div>'+done.map(function(m){return '<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--xanh2)">✓ '+esc(m.job.khach)+'</span><button class="btn ghost sm" onclick="adv(\''+m.job.id+'\',\''+m.t.chan+'\',-1)">↶ Mở lại</button></div>';}).join("")+'</div>';
+  if(done.length)h+='<details style="margin-top:8px;border-top:1px solid var(--line);padding-top:7px"><summary class="muted" style="font-size:13px;font-weight:700;cursor:pointer;padding:4px 0">✓ Đã đăng ('+done.length+') · chạm để xem</summary><div class="muted" style="font-size:12px;margin:4px 0 2px">Bấm "Mở lại" nếu lỡ bấm nhầm:</div>'+done.map(function(m){return '<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--xanh2)">✓ '+esc(m.job.khach)+'</span><button class="btn ghost sm" onclick="adv(\''+m.job.id+'\',\''+m.t.chan+'\',-1)">↶ Mở lại</button></div>';}).join("")+'</details>';
   h+='</div>';
   return h;
 }
@@ -619,9 +657,9 @@ function renderBoard(){
   if(r.blocks.length){
     h+='<h2>KOL bạn phụ trách <span class="s">· tự nhập</span></h2>'+r.blocks.join("");
   }
-  var jobs=DB.jobs.slice().sort(function(a,b){return a.han<b.han?-1:a.han>b.han?1:0;});
+  var jobs=DB.jobs.slice().sort(function(a,b){var x=jobHan(a),y=jobHan(b);return x<y?-1:x>y?1:0;});
   var act=jobs.filter(jobActive),tre=act.filter(jobTre);
-  var soon=act.filter(function(j){return !jobTre(j)&&j.tasks.some(function(t){var i=hanInfo(j.han,t.stage);return i.days===0||i.days===1;});});
+  var soon=act.filter(function(j){return !jobTre(j)&&j.tasks.some(function(t){var i=hanInfo(hanCua(j,t),t.stage);return i.days===0||i.days===1;});});
   h+='<h2>Toàn bộ job</h2>';
   var dt=xemDT();
   h+='<div class="sum'+(dt?' c4':'')+'">'+
@@ -637,22 +675,26 @@ function renderBoard(){
     if(!mas.length)return '';
     any=true;
     var avg=Math.round(mas.reduce(function(s,m){return s+m.t.stage;},0)/mas.length/DONE*100);
-    var tred=mas.filter(function(m){return hanInfo(m.job.han,m.t.stage).tre;}).length;
+    var tred=mas.filter(function(m){return hanInfo(hanCua(m.job,m.t),m.t.stage).tre;}).length;
     return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px"><span style="font-weight:700">'+esc(p.ten)+'</span><span style="color:var(--fg2);font-weight:600">'+mas.length+' kênh'+(tred?' · <b style="color:var(--tre)">'+tred+' trễ</b>':'')+'</span></div><div style="height:10px;background:var(--line);border-radius:6px;overflow:hidden"><span style="display:block;height:100%;width:'+avg+'%;background:var(--cam)"></span></div></div>';
   }).join("");
   if(any)h+=chart;
   // lọc
-  h+='<div class="chips"><button class="chip '+(state.filter==="all"?"on":"")+'" onclick="setFilter(\'all\')">Tất cả</button>'+
+  var xong=jobs.filter(function(j){return !jobActive(j);}).reverse();
+  h+='<div class="chips"><button class="chip '+(state.filter==="all"?"on":"")+'" onclick="setFilter(\'all\')">Đang làm ('+act.length+')</button>'+
      '<button class="chip '+(state.filter==="tre"?"on":"")+'" onclick="setFilter(\'tre\')">⚠ Có trễ</button>'+
+     '<button class="chip '+(state.filter==="xong"?"on":"")+'" onclick="setFilter(\'xong\')">✓ Đã xong ('+xong.length+')</button>'+
      DB.channels.map(function(c){return '<button class="chip '+(state.filter===c.id?"on":"")+'" onclick="setFilter(\''+c.id+'\')">'+esc(c.ten)+'</button>';}).join("")+'</div>';
-  if(state.filter!=="all" && state.filter!=="tre"){
+  if(state.filter!=="all" && state.filter!=="tre" && state.filter!=="xong"){
     var cid=state.filter, foc=[];
     jobs.forEach(function(job){ job.tasks.forEach(function(t){ if(t.chan===cid) foc.push({job:job,t:t}); }); });
     foc.sort(byHan);
     h+= foc.length? chanCard(cid,foc,true) : '<div class="empty">KOL này chưa có job nào.</div>';
   } else {
-    var list = state.filter==="tre" ? jobs.filter(jobTre) : jobs;
-    h+= list.length ? list.map(dpCard).join("") : '<div class="empty">Không có job nào ở mục này.</div>';
+    /* bản 19: mặc định chỉ hiện job chưa hoàn thiện; job đã đăng hết nằm ở mục "Đã xong" */
+    var list = state.filter==="tre" ? act.filter(jobTre) : state.filter==="xong" ? xong : act;
+    if(state.filter==="xong"&&list.length)h+='<div class="hint">Job đã đăng hết các kênh. Lỡ bấm nhầm thì bấm "Mở lại" ở kênh đó, job quay về mục Đang làm.</div>';
+    h+= list.length ? list.map(dpCard).join("") : '<div class="empty">'+(state.filter==="xong"?'Chưa có job nào đăng xong hết.':state.filter==="tre"?'Không có job nào trễ.':'Không còn job nào đang làm.')+'</div>';
   }
   h+='<div style="height:62px"></div><button class="fab" onclick="newJob()">+ Tạo job</button>';
   h+='<div style="margin-top:18px" class="row"><button class="btn ghost sm" style="flex:1" onclick="manageChan()">Quản lý KOL</button><button class="btn ghost sm" style="flex:1" onclick="managePkg()">Quản lý gói</button></div>';
