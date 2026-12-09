@@ -675,6 +675,12 @@ function chanChecklist(selectedIds,le){
     return '<label class="checkrow"><input type="checkbox" id="chk_'+c.id+'" '+(on?"checked":"")+(le?' onchange="leSum()"':'')+'><span>'+esc(c.ten)+'<small>'+esc(ph)+'</small></span></label>';
   }).join("");
 }
+var hrInit={};
+function veHanRieng(){var box=document.getElementById("f_hanRieng");if(!box)return;
+  var cur={};DB.channels.forEach(function(c){var e=document.getElementById("hr_"+c.id);if(e)cur[c.id]=e.value;});
+  var on=DB.channels.filter(function(c){var el=document.getElementById("chk_"+c.id);return el&&el.checked;});
+  if(!on.length){box.innerHTML='<div class="meta">Tích kênh ở trên trước.</div>';return;}
+  box.innerHTML=on.map(function(c){var v=(c.id in cur)?cur[c.id]:(hrInit[c.id]||"");return '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1;min-width:0;font-weight:600">'+esc(c.ten)+'</span><input class="inp" style="width:auto;flex:0 0 170px;margin:0" type="date" id="hr_'+c.id+'" value="'+esc(v)+'"></div>';}).join("")+'<div class="meta" style="margin-top:6px">Để trống = theo hạn đăng chung ở trên.</div>';}
 function leSum(){
   var s=document.getElementById("f_goi");if(!s||s.value!==LE_ID)return;
   var sum=0;DB.channels.forEach(function(c){var el=document.getElementById("chk_"+c.id);if(el&&el.checked)sum+=giaLe(c.id);});
@@ -690,18 +696,20 @@ function jobForm(job){
   h+='<div class="meta" style="margin-top:6px">Chọn "Booking lẻ" thì tích kênh nào, app tự cộng tiền kênh đó.</div>';
   if(BAOGIA_URL)h+='<div class="meta" style="margin-top:6px">Giá và kênh của gói lấy từ báo giá, thỉnh thoảng có đổi. <a href="'+BAOGIA_URL+'" target="_blank" style="color:var(--cam);font-weight:700">Kiểm tra báo giá</a></div>';
   h+='<label class="f">KOL nhận job <span class="muted" style="font-weight:600">— bỏ tích để đổi KOL</span></label><div id="f_chans">'+chanChecklist(selIds,curGoi===LE_ID)+'</div>';
-  h+='<label class="f">Hạn đăng</label><input class="inp" id="f_han" type="date" value="'+(job?job.han:"")+'">';
+  h+='<label class="f">Hạn đăng <span class="muted" style="font-weight:600">— chung cho cả job</span></label><input class="inp" id="f_han" type="date" value="'+(job?job.han:"")+'">';
+  hrInit={};if(job)job.tasks.forEach(function(t){if(t.han&&t.han!==job.han)hrInit[t.chan]=t.han;});
+  h+='<details id="f_hr_box" style="margin-top:10px"'+(Object.keys(hrInit).length?" open":"")+'><summary style="cursor:pointer;font-weight:700;color:var(--cam-dam)">Kênh nào đăng ngày khác thì đặt riêng ở đây</summary><div id="f_hanRieng"></div></details>';
   h+='<label class="f">Số tiền (đ) <span class="muted" style="font-weight:600">— sửa tay được</span></label><input class="inp" id="f_tien" type="text" inputmode="numeric" oninput="goTien(this);tinhGiam()" value="'+chamTien(job&&(job.tienGoc||job.tien)?(job.tienGoc||job.tien):(pkg(curGoi)?pkg(curGoi).tien:""))+'">';
   h+='<label class="f">Giảm (%) <span class="muted" style="font-weight:600">— để trống nếu không giảm</span></label><input class="inp" id="f_giam" type="text" inputmode="decimal" oninput="tinhGiam()" value="'+(job&&job.giam?String(job.giam).replace(".",","):"")+'" placeholder="VD: 10"><div class="meta" id="f_sau" style="margin-top:6px"></div>';
   h+='<label class="f">Ghi chú (tùy chọn)</label><input class="inp" id="f_ghi" value="'+(job?esc(job.ghichu):"")+'" placeholder="VD: khách muốn quay giờ đông">';
   h+='<div style="margin-top:18px"><button class="btn" onclick="saveJob(\''+(job?job.id:"")+'\')">'+(isNew?"Giao job cho các kênh":"Lưu")+'</button>';
   if(job)h+='<button class="btn ghost" style="margin-top:8px" onclick="delJob(\''+job.id+'\')">Xóa job này</button>';
   h+='<button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
-  openSheet(h);tinhGiam();
+  openSheet(h);tinhGiam();veHanRieng();var fc=document.getElementById("f_chans");if(fc)fc.addEventListener("change",veHanRieng);
 }
 function onGoiChange(){
-  if(document.getElementById("f_goi").value===LE_ID){document.getElementById("f_chans").innerHTML=chanChecklist([],true);var t0=document.getElementById("f_tien");if(t0)t0.value="";tinhGiam();return;}
-  var g=pkg(document.getElementById("f_goi").value);if(!g)return;document.getElementById("f_chans").innerHTML=chanChecklist(g.chans.slice());var t=document.getElementById("f_tien");if(t&&g.tien)t.value=chamTien(g.tien);tinhGiam();}
+  if(document.getElementById("f_goi").value===LE_ID){document.getElementById("f_chans").innerHTML=chanChecklist([],true);var t0=document.getElementById("f_tien");if(t0)t0.value="";tinhGiam();veHanRieng();return;}
+  var g=pkg(document.getElementById("f_goi").value);if(!g)return;document.getElementById("f_chans").innerHTML=chanChecklist(g.chans.slice());var t=document.getElementById("f_tien");if(t&&g.tien)t.value=chamTien(g.tien);tinhGiam();veHanRieng();}
 function saveJob(id){
   var khach=document.getElementById("f_khach").value.trim();
   var goiId=document.getElementById("f_goi").value;
@@ -712,13 +720,14 @@ function saveJob(id){
   if(!khach){alert("Nhập tên khách/quán");return;}
   if(!han){alert("Chọn hạn đăng");return;}
   if(!chosen.length){alert("Chọn ít nhất 1 kênh");return;}
+  var hr={};chosen.forEach(function(c){var e=document.getElementById("hr_"+c);if(e&&e.value&&e.value!==han)hr[c]=e.value;});
   if(id){
     var job=getJob(id);job.khach=khach;job.goiId=goiId;job.han=han;job.tien=tien;job.ghichu=ghi;if(giam){job.giam=giam;job.tienGoc=tienGoc;}else{delete job.giam;delete job.tienGoc;}
     var old=job.tasks;
-    job.tasks=chosen.map(function(c){var ex=old.filter(function(x){return x.chan===c;})[0];return ex?ex:{chan:c,stage:0,link:"",up:Date.now()};});
+    job.tasks=chosen.map(function(c){var ex=old.filter(function(x){return x.chan===c;})[0];var t=ex?ex:{chan:c,stage:0,link:"",up:Date.now()};if(hr[c])t.han=hr[c];else delete t.han;return t;});
     job.up=Date.now();
   }else{
-    var jm={id:jid(),khach:khach,goiId:goiId,han:han,tien:tien,ghichu:ghi,tasks:chosen.map(function(c){return {chan:c,stage:0,link:"",up:Date.now()};}),up:Date.now()};if(giam){jm.giam=giam;jm.tienGoc=tienGoc;}DB.jobs.push(jm);
+    var jm={id:jid(),khach:khach,goiId:goiId,han:han,tien:tien,ghichu:ghi,tasks:chosen.map(function(c){var t={chan:c,stage:0,link:"",up:Date.now()};if(hr[c])t.han=hr[c];return t;}),up:Date.now()};if(giam){jm.giam=giam;jm.tienGoc=tienGoc;}DB.jobs.push(jm);
   }
   save();closeSheet();render();
 }
