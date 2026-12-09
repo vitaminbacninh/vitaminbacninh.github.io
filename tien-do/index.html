@@ -293,7 +293,9 @@ function applyState(s){ if(s)DB=s; loaded=true;
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(me||pinState)return; navToi(); me=m; render(); checkNotify(); setupPush(); }); });
     return; }
   render(); checkNotify(); setupPush(); }
-function pull(){ if(pinState)return; if(document.getElementById("ov"))return; apiGet().then(function(s){if(s)applyState(s);}).catch(function(){}); }
+/* bản 22: dữ liệu không đổi thì không vẽ lại màn (đỡ giật khi đang lướt); vẫn vẽ lại tối thiểu 1 phút/lần để cập nhật "trễ n ngày" */
+var pullCu="",pullLuc=0;
+function pull(){ if(pinState)return; if(document.getElementById("ov"))return; apiGet().then(function(s){if(!s)return;var j=JSON.stringify(s);if(j===pullCu&&Date.now()-pullLuc<60000)return;pullCu=j;pullLuc=Date.now();applyState(s);}).catch(function(){}); }
 /* ---------- Thông báo ---------- */
 var notifBaseline=null;
 function askNotif(){ try{ if(!("Notification" in window)) return; if(Notification.permission==="granted"){ setupPush(); } else if(Notification.permission==="default"){ Notification.requestPermission().then(function(p){ if(p==="granted") setupPush(); }).catch(function(){}); } }catch(e){} }
@@ -302,7 +304,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="21";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="22";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -475,7 +477,7 @@ function pinDone(){
   else if(s.mode==="set1"){s.first=s.buf;s.buf="";s.mode="set2";s.err="";renderPin();}
   else{if(s.buf===s.first){if(s.p.__chan){s.p._c.pin=s.buf;}else{s.p.pin=s.buf;}save();login(s.p);}else{s.err="Hai lần không khớp, đặt lại";s.buf="";s.first="";s.mode="set1";renderPin();}}
 }
-function login(p){var acc=p.__chan?{id:p.id,ten:p.ten,vaitro:"kenh",chanId:p.id}:p;me=acc;try{sessionStorage.setItem("vtm_me",me.id);}catch(e){}pinState=null;state.filter="all";notifBaseline=null;pushOk=false;pushErr="";askNotif();render();pushBar();}
+function login(p){var acc=p.__chan?{id:p.id,ten:p.ten,vaitro:"kenh",chanId:p.id}:p;me=acc;try{sessionStorage.setItem("vtm_me",me.id);}catch(e){}pinState=null;state.filter="all";state.chipX=null;notifBaseline=null;pushOk=false;pushErr="";askNotif();render();pushBar();}
 function logout(){me=null;savedMe=null;pushOk=false;pushErr="";try{sessionStorage.removeItem("vtm_me");}catch(e){}notifBaseline=null;closeSheet();render();pushBar();navDong();}
 
 /* ---------- Thẻ việc (một kênh) cho người phụ trách ---------- */
@@ -782,7 +784,7 @@ function renderBoard(){
   if(any)h+=chart;
   // lọc
   var xong=jobs.filter(function(j){return !jobActive(j);}).reverse();
-  h+='<div class="chips"><button class="chip '+(state.filter==="all"?"on":"")+'" onclick="setFilter(\'all\')">Đang làm ('+act.length+')</button>'+
+  h+='<div class="chips" id="kenhChips"><button class="chip '+(state.filter==="all"?"on":"")+'" onclick="setFilter(\'all\')">Đang làm ('+act.length+')</button>'+
      '<button class="chip '+(state.filter==="tre"?"on":"")+'" onclick="setFilter(\'tre\')">⚠ Có trễ</button>'+
      '<button class="chip '+(state.filter==="xong"?"on":"")+'" onclick="setFilter(\'xong\')">✓ Đã xong ('+xong.length+')</button>'+
      DB.channels.map(function(c){return '<button class="chip '+(state.filter===c.id?"on":"")+'" onclick="setFilter(\''+c.id+'\')">'+esc(c.ten)+'</button>';}).join("")+'</div>';
@@ -801,8 +803,15 @@ function renderBoard(){
   h+='<div style="margin-top:18px" class="row"><button class="btn ghost sm" style="flex:1" onclick="manageChan()">Quản lý KOL</button><button class="btn ghost sm" style="flex:1" onclick="managePkg()">Quản lý gói</button></div>';
   h+='<div style="margin-top:8px"><button class="btn ghost sm" style="width:100%" onclick="managePeople()">Người & mã PIN</button></div>';
   app.innerHTML=h;
+  giuChips();
 }
-function setFilter(f){ var ch=document.querySelector('.chips'); var sl=ch?ch.scrollLeft:0; state.filter=f; render(); var ch2=document.querySelector('.chips'); if(ch2)ch2.scrollLeft=sl; }
+/* bản 22: nhớ chỗ đã lướt tới ở hàng nút kênh. Trước đây mỗi lần vẽ lại màn (tải dữ liệu 8 giây/lần,
+   đóng bảng, bấm bước) hàng nút quay về đầu (Thổ Địa), phải lướt lại từ đầu để tìm kênh tiếp theo. */
+document.addEventListener("scroll",function(e){var t=e.target;if(t&&t.id==="kenhChips")state.chipX=t.scrollLeft;},true);
+function giuChips(){var ch=document.getElementById("kenhChips");if(!ch)return;
+  if(state.chipX!=null){ch.scrollLeft=state.chipX;return;}
+  var on=ch.querySelector(".chip.on");if(on&&on.offsetLeft+on.offsetWidth>ch.clientWidth)ch.scrollLeft=on.offsetLeft-16;}
+function setFilter(f){ var ch=document.getElementById("kenhChips"); if(ch)state.chipX=ch.scrollLeft; state.filter=f; render(); }
 
 /* ---------- Modal ---------- */
 function openSheet(html){if(!document.getElementById("ov"))navToi();[].slice.call(document.querySelectorAll(".ov")).forEach(function(o){o.remove();});var ov=document.createElement("div");ov.className="ov";ov.id="ov";ov.innerHTML='<div class="sheet" onclick="event.stopPropagation()">'+html+'</div>';ov.onclick=closeSheet;document.body.appendChild(ov);}
