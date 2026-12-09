@@ -135,6 +135,9 @@
   .bc-t{font-size:13px;font-weight:800;color:var(--xanh);margin-bottom:2px}
   .bc-ds{font-size:12.5px;line-height:1.55;margin:6px 0 2px;padding:0;list-style:none}
   .bc-ds li{padding:3px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}
+  .lqrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .lqrow:last-child{border-bottom:0;padding-bottom:2px}
+  .lqrow:first-child{padding-top:2px}
   .tinfo .muted{font-weight:500}
   .pinso{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;color:var(--xanh);letter-spacing:.08em}
 </style>
@@ -304,7 +307,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="22";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="23";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -522,6 +525,7 @@ function dpCard(job){
       '<div class="cn-sub">'+(ph?esc(personName(ph)):"chưa giao ai")+(at.tre?' <span class="tre-tag">trễ</span>':'')+(t.stage>=DONE?' · <a href="#" onclick="return moLai(\''+job.id+'\',\''+t.chan+'\')" style="color:var(--cam);font-weight:700">Mở lại</a>':'')+'</div>'+taskInfo(t,true,job.id)+'</div>'+
       '<span class="pill" style="background:'+s.c+'">'+s.t+'</span></div>';
   }).join("")+'</div>';
+  h+=lqBlock(job);
   if(!jobActive(job))h+=bcBlock(job);
   h+='<div class="meta"><a href="#" onclick="return editJob(\''+job.id+'\')" style="color:var(--cam);font-weight:700">Sửa / đổi kênh</a></div></div>';
   return h;
@@ -583,27 +587,83 @@ function bcDanTay(jobId){
 /* ---------- Hành động ---------- */
 function isoCua(ms){var d=new Date(ms);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
 function isoHomNay(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
-function adv(jobId,chanId,dir,daXN){var job=getJob(jobId);var t=taskOf(job,chanId);if(!t)return;
-  /* bản 20: bấm sang "Đã đăng" thì hỏi link bài đã đăng (không bắt buộc) để làm báo cáo */
-  if(BAO_CAO&&dir>0&&t.stage===DONE-1&&!daXN){dangSheet(jobId,chanId);return;}
+function adv(jobId,chanId,dir){var job=getJob(jobId);var t=taskOf(job,chanId);if(!t)return;
+  /* bản 23: bấm "Đã đăng" là xong, không hỏi link nữa. Máy tự tìm link bài trên TikTok (lịch quét 4 lần/ngày) rồi ghi vào. */
   if(dir<0){if(t.stage>0)t.stage--;}else{if(t.stage<DONE)t.stage++;}
   if(t.stage===DONE)t.dangLuc=Date.now();
   t.up=Date.now();save();render();}
 /* lấy đúng link trong đoạn chữ dán từ app TikTok/Facebook ("Xem video… https://vt.tiktok.com/…") */
 function layLink(v){v=(v||"").trim();var m=v.match(/https?:\/\/\S+/i);return m?m[0]:v;}
-function dangSheet(jobId,chanId){
-  var job=getJob(jobId),t=job&&taskOf(job,chanId);if(!t)return;
-  var h='<h3>'+esc(chanName(chanId))+' · '+esc(job.khach)+'</h3>';
-  h+='<div class="meta" style="margin-top:0">Xác nhận kênh này đã đăng. Dán link bài để người làm báo cáo lấy số đúng bài. Chưa có link thì cứ bấm, điền sau ở "Điền / sửa".</div>';
-  h+='<label class="f">Link bài đã đăng</label><input class="inp" id="d_link" inputmode="url" value="'+esc(t.linkDang||"")+'" placeholder="Dán link TikTok / Facebook / YouTube">';
-  h+='<div style="margin-top:16px"><button class="btn xanh" onclick="dangXong(\''+jobId+'\',\''+chanId+'\')">✓ Đã đăng</button><span></span><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
-  openSheet(h);
+
+/* ---------- bản 23: gửi link bài đã đăng cho khách ----------
+   Máy tự tìm link bài, báo đẩy cho Account/QL. Chúc bấm "Gửi link cho khách": app soạn sẵn tin (tên kênh + link),
+   bấm Gửi để chọn Zalo, hoặc Chép rồi dán. Khách hỏi lại link lúc nào cũng mở ra gửi lại được.
+   job.lqGui = {luc, ai, ds:[link đã gửi]} để biết job nào còn link mới chưa gửi. */
+var LQ_GIO="9h30, 13h30, 19h30 và 22h30";
+function lqCo(job){return job.tasks.filter(function(t){return linkOk(t.linkDang);});}
+function lqMoi(job){var g=(job.lqGui&&job.lqGui.ds)||[];return lqCo(job).filter(function(t){return g.indexOf(t.linkDang)<0;});}
+function lqText(job){
+  var co=lqCo(job),con=job.tasks.filter(function(t){return !linkOk(t.linkDang);});
+  var s='Dạ em gửi link các kênh đã đăng bài '+job.khach+' ạ:\n';
+  co.forEach(function(t,i){s+='\n'+(i+1)+'. '+chanName(t.chan)+'\n'+t.linkDang+'\n';});
+  if(con.length)s+='\nKênh '+con.map(function(t){return chanName(t.chan);}).join(', ')+' lên bài xong em gửi link tiếp ạ.';
+  return s;
 }
-function dangXong(jobId,chanId){
-  var v=layLink(document.getElementById("d_link").value);
-  if(v&&!linkOk(v)){alert("Link phải bắt đầu bằng http:// hoặc https://");return;}
-  var t=taskOf(getJob(jobId),chanId);if(t&&v)t.linkDang=v;
-  closeSheet();adv(jobId,chanId,1,1);
+function lqBlock(job){
+  if(!BAO_CAO)return '';
+  var co=lqCo(job),cho=job.tasks.filter(function(t){return t.stage>=DONE&&!t.linkDang;}).length;
+  if(!co.length&&!cho)return '';
+  var moi=lqMoi(job).length,g=job.lqGui;
+  var h='<div class="bcbox"><div class="bc-t">🔗 Link bài đã đăng · '+co.length+'/'+job.tasks.length+' kênh</div>';
+  if(cho)h+='<div class="tinfo"><span class="muted">⏳ '+cho+' kênh đã đăng, máy đang tự tìm link (quét lúc '+LQ_GIO+').</span></div>';
+  if(co.length){
+    h+='<div style="margin-top:8px"><button class="btn sm'+(moi?'':' ghost')+'" style="width:100%" onclick="lqSheet(\''+job.id+'\')">'+(moi?'Gửi link cho khách ('+moi+' link mới)':'Gửi lại link cho khách')+'</button></div>';
+    if(g&&g.luc)h+='<div class="meta" style="margin-top:4px">✓ '+(g.ai?esc(g.ai)+' ':'')+'đã gửi '+(g.ds||[]).length+' link lúc '+gioPhut(g.luc)+' '+dmy(isoCua(g.luc))+'</div>';
+  }
+  return h+'</div>';
+}
+function gioPhut(ms){var d=new Date(ms);return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}
+/* Đầu màn Account/QL: job có link mới chưa gửi khách */
+function lqChoGui(){
+  if(!BAO_CAO)return '';
+  var ds=DB.jobs.filter(function(j){return lqMoi(j).length;});
+  if(!ds.length)return '';
+  return '<h2>Link mới chờ gửi khách ('+ds.length+')</h2><div class="card">'+ds.map(function(j){
+    var n=lqMoi(j).length;
+    return '<div class="lqrow"><div style="min-width:0;flex:1"><b>'+esc(j.khach)+'</b><div class="meta" style="margin-top:2px">'+n+' link mới · '+lqCo(j).length+'/'+j.tasks.length+' kênh đã có link</div></div><button class="btn sm" onclick="lqSheet(\''+j.id+'\')">Gửi khách</button></div>';
+  }).join("")+'</div>';
+}
+function lqSheet(jobId){
+  var job=getJob(jobId);if(!job)return false;
+  var co=lqCo(job);
+  var h='<h3>Gửi link bài cho khách · '+esc(job.khach)+'</h3>';
+  h+='<div class="meta" style="margin-top:0">Tin soạn sẵn bên dưới, sửa chữ được. Bấm "Gửi" rồi chọn Zalo và tên khách, hoặc bấm "Chép" rồi dán vào Zalo của khách.</div>';
+  h+='<textarea class="inp" id="lq_txt" rows="'+Math.min(16,5+co.length*3)+'" style="margin-top:10px;font-size:14px;line-height:1.45">'+esc(lqText(job))+'</textarea>';
+  h+='<div style="margin-top:14px">'+(navigator.share?'<button class="btn" id="lq_gui" onclick="lqGui(\''+jobId+'\')">Gửi qua Zalo / Messenger…</button><span></span>':'')+
+    '<button class="btn'+(navigator.share?' ghost':'')+'" id="lq_chep" style="margin-top:8px" onclick="lqChep(\''+jobId+'\')">Chép tin</button><span></span>'+
+    '<button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
+  if(lqMoi(job).length)h+='<div class="meta" style="margin-top:12px"><a href="#" onclick="return lqDaGui(\''+jobId+'\',1)" style="color:var(--cam);font-weight:700">Khách đã có các link này rồi, đánh dấu đã gửi</a></div>';
+  var cho=job.tasks.filter(function(t){return !t.linkDang;});
+  if(cho.length)h+='<div class="meta" style="margin-top:8px">Chưa có link: '+cho.map(function(t){return esc(chanName(t.chan))+(t.stage>=DONE?' (đã đăng, máy đang tìm)':' (chưa đăng)');}).join(', ')+'. Máy tìm link lúc '+LQ_GIO+'; máy tìm sai thì dán lại ở "Điền / sửa" của kênh đó.</div>';
+  openSheet(h);return false;
+}
+function lqGui(jobId){
+  var txt=document.getElementById("lq_txt").value;
+  navigator.share({text:txt}).then(function(){lqDaGui(jobId);}).catch(function(){});
+}
+function lqChep(jobId){
+  var txt=document.getElementById("lq_txt").value,b=document.getElementById("lq_chep");
+  var xong=function(){if(b){b.textContent="✓ Đã chép, dán vào Zalo của khách";b.disabled=true;}setTimeout(function(){lqDaGui(jobId);},1400);};
+  var tay=function(){var e=document.getElementById("lq_txt");e.focus();e.select();try{document.execCommand("copy");xong();}catch(er){alert("Bấm giữ vào ô chữ, chọn Chép.");}};
+  try{navigator.clipboard.writeText(txt).then(xong,tay);}catch(e){tay();}
+}
+function lqDaGui(jobId){
+  var ghi=function(){var job=getJob(jobId);if(!job){closeSheet();render();return;}
+    job.lqGui={luc:Date.now(),ai:me?loginDisplay(me).name:"",ds:lqCo(job).map(function(t){return t.linkDang;})};
+    job.up=Date.now();save();closeSheet();render();};
+  /* lấy bản mới nhất trước khi ghi để không đè mất việc người khác vừa nhập */
+  apiGet().then(function(s){if(s)DB=s;ghi();}).catch(ghi);
+  return false;
 }
 /* Ngày quay, ngày gửi demo, link cảnh, link khung, link demo của một kênh trong một job */
 function linkOk(u){return /^https?:\/\//i.test(u||"");}
@@ -615,7 +675,7 @@ function taskInfo(t,choSua,jobId){
   p.push(t.ngayDemo?'Demo '+dmy(t.ngayDemo):'<span class="muted">chưa có ngày gửi demo</span>');
   var lk=linkKhungCua(t);
   var l=[linkA(lk,"Cảnh + khung"),linkA(t.link,"Demo"),linkA(t.linkDang,"Bài đã đăng")].filter(Boolean);
-  if(BAO_CAO&&t.stage>=DONE&&!t.linkDang)l.push('<span class="muted">chưa có link bài đã đăng</span>');
+  if(BAO_CAO&&t.stage>=DONE&&!t.linkDang)l.push('<span class="muted">'+(Date.now()-(t.dangLuc||t.up||0)<3*86400000?'⏳ máy đang tự tìm link bài':'máy chưa tìm thấy link bài, dán ở "Điền / sửa"')+'</span>');
   if(!lk)l.push('<span class="muted">chưa có link cảnh + khung</span>');
   else l.push(t.khungGui?'<span style="color:var(--xanh2)">✓ đã gửi khung cho '+(t.khungCho?esc(t.khungCho):'edit')+' '+dmy(isoCua(t.khungGui))+'</span>':'<span class="muted">chưa gửi khung cho edit</span>');
   var h='<div class="tinfo">'+p.join(" · ")+'<br>'+l.join(" · ");
@@ -643,7 +703,7 @@ function taskSheet(jobId,chanId){
   if(t.linkCanh&&t.linkKhung&&t.linkCanh!==t.linkKhung)h+='<div class="meta" style="margin-top:6px">Link cảnh điền riêng trước đây: '+linkA(t.linkCanh,"mở link cảnh cũ")+'</div>';
   h+='<label class="f">Gửi khung cho ai edit</label><select class="inp" id="t_cho"><option value="">— Chọn người nhận khung —</option>'+DS_EDIT.concat(t.khungCho&&DS_EDIT.indexOf(t.khungCho)<0?[t.khungCho]:[]).map(function(n){return '<option'+(n===t.khungCho?' selected':'')+'>'+esc(n)+'</option>';}).join("")+'</select>';
   h+='<label class="f">Link demo (nếu có)</label><input class="inp" id="t_link" inputmode="url" value="'+esc(t.link||"")+'" placeholder="Dán link demo">';
-  if(BAO_CAO)h+='<label class="f">Link bài đã đăng <span class="muted" style="font-weight:600">— để làm báo cáo</span></label><input class="inp" id="t_dang" inputmode="url" value="'+esc(t.linkDang||"")+'" placeholder="Dán link bài sau khi đăng">';
+  if(BAO_CAO)h+='<label class="f">Link bài đã đăng <span class="muted" style="font-weight:600">— máy tự tìm, chỉ dán khi máy tìm sai</span></label><input class="inp" id="t_dang" inputmode="url" value="'+esc(t.linkDang||"")+'" placeholder="Để trống, máy tự tìm sau khi bấm Đã đăng">';
   h+='<div class="meta" style="margin-top:8px">'+(t.khungGui?'✓ Đã báo gửi khung cho '+(t.khungCho?esc(t.khungCho):'edit')+' lúc '+dmy(isoCua(t.khungGui))+(t.khungAi?' ('+esc(t.khungAi)+' báo)':'')+'. <a href="#" onclick="return boGuiKhung(\''+jobId+'\',\''+chanId+'\')" style="color:var(--cam);font-weight:700">Bỏ đánh dấu</a>':'Chọn tên người nhận rồi bấm nút xanh: chỉ người đó (và Account, QL) được báo.')+'</div>';
   h+='<div style="margin-top:16px"><button class="btn" id="t_luu" onclick="taskSave(\''+jobId+'\',\''+chanId+'\')">Lưu</button>';
   if(!t.khungGui)h+='<button class="btn xanh" style="margin-top:8px" onclick="taskSave(\''+jobId+'\',\''+chanId+'\',1)">✓ Đã gửi khung cho edit</button>';
@@ -756,6 +816,7 @@ function renderBoard(){
   var h='';
   // nếu Account cũng phụ trách kênh -> việc của bạn
   var r=channelBlocks(me.id);
+  h+=lqChoGui();
   h+=khungBlock();
   if(r.blocks.length){
     h+='<h2>KOL bạn phụ trách <span class="s">· tự nhập</span></h2>'+r.blocks.join("");
