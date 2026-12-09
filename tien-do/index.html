@@ -307,7 +307,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="23";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="24";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -556,7 +556,7 @@ function bcSheet(jobId){
   var job=getJob(jobId);if(!job)return false;
   var h='<h3>Báo cáo truyền thông · '+esc(job.khach)+'</h3>';
   h+='<div class="meta" style="margin-top:0">Job chuyển sang Sheet "Báo cáo job". Báo cáo tự làm khoảng 8:40 sáng hôm sau (quét số, bình luận, đề xuất ads, ra PDF), xong link hiện ngay trên thẻ job này.</div>';
-  h+='<ul class="bc-ds">'+job.tasks.map(function(t){return '<li><b>'+esc(chanName(t.chan))+'</b> · đăng '+(t.dangLuc?dmy(isoCua(t.dangLuc)):'khoảng '+dmy(isoCua(t.up)))+' · '+(linkOk(t.linkDang)?linkA(t.linkDang,"link bài"):'<span class="muted">chưa có link bài</span>')+'</li>';}).join("")+'</ul>';
+  h+='<ul class="bc-ds">'+job.tasks.map(function(t){return '<li><b>'+esc(chanName(t.chan))+'</b> · đăng '+(t.dangLuc?dmy(isoCua(t.dangLuc)):'khoảng '+dmy(isoCua(t.up)))+' · '+(linksKenh(t).length?linksKenh(t).map(function(x){return linkA(x.u,NEN_TEN[x.n]||x.n);}).join(', '):'<span class="muted">chưa có link bài</span>')+'</li>';}).join("")+'</ul>';
   if(job.tasks.some(function(t){return !t.linkDang;}))h+='<div class="meta" style="margin-top:4px">Kênh chưa có link thì người làm báo cáo tự tìm bài theo tên quán và ngày đăng. Muốn điền link: đóng bảng này, bấm "Điền / sửa" ở kênh đó.</div>';
   h+='<label class="f">Ghi chú cho người làm báo cáo</label><textarea class="inp" id="bc_gc" rows="3" placeholder="Cam kết view, ưu đãi, sản phẩm chính… (không có thì để trống)"></textarea>';
   if(job.ghichu)h+='<div class="meta" style="margin-top:6px">Ghi chú lúc tạo job: '+esc(job.ghichu)+'</div>';
@@ -600,22 +600,40 @@ function layLink(v){v=(v||"").trim();var m=v.match(/https?:\/\/\S+/i);return m?m
    bấm Gửi để chọn Zalo, hoặc Chép rồi dán. Khách hỏi lại link lúc nào cũng mở ra gửi lại được.
    job.lqGui = {luc, ai, ds:[link đã gửi]} để biết job nào còn link mới chưa gửi. */
 var LQ_GIO="9h30, 13h30, 19h30 và 22h30";
-function lqCo(job){return job.tasks.filter(function(t){return linkOk(t.linkDang);});}
-function lqMoi(job){var g=(job.lqGui&&job.lqGui.ds)||[];return lqCo(job).filter(function(t){return g.indexOf(t.linkDang)<0;});}
+/* bản 24 (anh Ngân dặn 09/12/2026): mỗi kênh đăng nhiều nền tảng (theo trang báo giá), máy tìm link đủ từng nền tảng.
+   TikTok vẫn nằm ở t.linkDang; nền tảng khác ở t.linkNen = {fb, yt, ig, zl}. Thêm/bớt nền tảng của kênh: sửa NEN_KENH. */
+var NEN_TEN={tt:"TikTok",fb:"Facebook",yt:"YouTube",ig:"Instagram",zl:"Zalo"};
+var NEN_KENH={"Thổ Địa Bắc Ninh":["tt","fb","yt"],"Thuỳ Dương Korea":["tt","yt"],"Xoài Trứng Nướng":["tt","fb","yt"],
+  "Su Con Mẹ Xoài":["tt","fb","yt"],"Bánh Mỳ Cô Phượng":["tt","fb","yt"],"Hương Trố Từ Sơn":["tt","fb"],"U50 Bắc Ninh":["tt","fb"],
+  "Bắc Ninh Ăn Gì?":["tt","fb"],"Quang Châu Ăn Gì":["tt","fb","yt"],"Độc Lạ Bắc Ninh":["tt","fb"],"Lang Thang Bắc Ninh":["tt","fb"],
+  "Thổ Địa Quế Võ":["tt","fb"],"La Cà Bắc Ninh":["tt","fb"]};
+function nenCua(chanId){return NEN_KENH[chanName(chanId)]||["tt"];}
+function linkNen(t,n){return n==="tt"?(t.linkDang||""):((t.linkNen||{})[n]||"");}
+/* các link đã có của một kênh, theo thứ tự nền tảng (cả nền tảng ngoài danh sách nếu người dán) */
+function linksKenh(t){var ds=nenCua(t.chan).slice();Object.keys(t.linkNen||{}).forEach(function(n){if(ds.indexOf(n)<0)ds.push(n);});
+  return ds.map(function(n){return {n:n,u:linkNen(t,n)};}).filter(function(x){return linkOk(x.u);});}
+/* nền tảng kênh đã đăng mà máy chưa tìm thấy link */
+function nenThieu(t){return t.stage>=DONE?nenCua(t.chan).filter(function(n){return !linkOk(linkNen(t,n));}):[];}
+function lqCo(job){return job.tasks.filter(function(t){return linksKenh(t).length;});}
+function lqTatCa(job){var a=[];job.tasks.forEach(function(t){linksKenh(t).forEach(function(x){a.push(x.u);});});return a;}
+function lqMoi(job){var g=(job.lqGui&&job.lqGui.ds)||[];return lqTatCa(job).filter(function(u){return g.indexOf(u)<0;});}
 function lqText(job){
-  var co=lqCo(job),con=job.tasks.filter(function(t){return !linkOk(t.linkDang);});
+  var co=lqCo(job),con=job.tasks.filter(function(t){return !linksKenh(t).length;});
   var s='Dạ em gửi link các kênh đã đăng bài '+job.khach+' ạ:\n';
-  co.forEach(function(t,i){s+='\n'+(i+1)+'. '+chanName(t.chan)+'\n'+t.linkDang+'\n';});
-  if(con.length)s+='\nKênh '+con.map(function(t){return chanName(t.chan);}).join(', ')+' lên bài xong em gửi link tiếp ạ.';
+  co.forEach(function(t,i){s+='\n'+(i+1)+'. '+chanName(t.chan)+'\n'+linksKenh(t).map(function(x){return (NEN_TEN[x.n]||x.n)+': '+x.u;}).join('\n')+'\n';});
+  if(con.length)s+='\nKênh '+con.map(function(t){return chanName(t.chan);}).join(', ')+' em gửi link sau ạ.';
   return s;
 }
+/* "Thổ Địa Bắc Ninh (YouTube, Zalo), U50 Bắc Ninh (Facebook)" */
+function lqThieuChu(job){return job.tasks.filter(function(t){return nenThieu(t).length;}).map(function(t){
+  return esc(chanName(t.chan))+' ('+nenThieu(t).map(function(n){return NEN_TEN[n];}).join(', ')+')';}).join(', ');}
 function lqBlock(job){
   if(!BAO_CAO)return '';
-  var co=lqCo(job),cho=job.tasks.filter(function(t){return t.stage>=DONE&&!t.linkDang;}).length;
-  if(!co.length&&!cho)return '';
+  var co=lqCo(job),thieu=lqThieuChu(job);
+  if(!co.length&&!thieu)return '';
   var moi=lqMoi(job).length,g=job.lqGui;
-  var h='<div class="bcbox"><div class="bc-t">🔗 Link bài đã đăng · '+co.length+'/'+job.tasks.length+' kênh</div>';
-  if(cho)h+='<div class="tinfo"><span class="muted">⏳ '+cho+' kênh đã đăng, máy đang tự tìm link (quét lúc '+LQ_GIO+').</span></div>';
+  var h='<div class="bcbox"><div class="bc-t">🔗 Link bài đã đăng · '+co.length+'/'+job.tasks.length+' kênh · '+lqTatCa(job).length+' link</div>';
+  if(thieu)h+='<div class="tinfo"><span class="muted">⏳ Máy đang tìm link: '+thieu+'. Quét lúc '+LQ_GIO+'.</span></div>';
   if(co.length){
     h+='<div style="margin-top:8px"><button class="btn sm'+(moi?'':' ghost')+'" style="width:100%" onclick="lqSheet(\''+job.id+'\')">'+(moi?'Gửi link cho khách ('+moi+' link mới)':'Gửi lại link cho khách')+'</button></div>';
     if(g&&g.luc)h+='<div class="meta" style="margin-top:4px">✓ '+(g.ai?esc(g.ai)+' ':'')+'đã gửi '+(g.ds||[]).length+' link lúc '+gioPhut(g.luc)+' '+dmy(isoCua(g.luc))+'</div>';
@@ -635,16 +653,15 @@ function lqChoGui(){
 }
 function lqSheet(jobId){
   var job=getJob(jobId);if(!job)return false;
-  var co=lqCo(job);
   var h='<h3>Gửi link bài cho khách · '+esc(job.khach)+'</h3>';
   h+='<div class="meta" style="margin-top:0">Tin soạn sẵn bên dưới, sửa chữ được. Bấm "Gửi" rồi chọn Zalo và tên khách, hoặc bấm "Chép" rồi dán vào Zalo của khách.</div>';
-  h+='<textarea class="inp" id="lq_txt" rows="'+Math.min(16,5+co.length*3)+'" style="margin-top:10px;font-size:14px;line-height:1.45">'+esc(lqText(job))+'</textarea>';
+  h+='<textarea class="inp" id="lq_txt" rows="'+Math.min(18,5+lqCo(job).length*2+lqTatCa(job).length)+'" style="margin-top:10px;font-size:14px;line-height:1.45">'+esc(lqText(job))+'</textarea>';
   h+='<div style="margin-top:14px">'+(navigator.share?'<button class="btn" id="lq_gui" onclick="lqGui(\''+jobId+'\')">Gửi qua Zalo / Messenger…</button><span></span>':'')+
     '<button class="btn'+(navigator.share?' ghost':'')+'" id="lq_chep" style="margin-top:8px" onclick="lqChep(\''+jobId+'\')">Chép tin</button><span></span>'+
     '<button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
   if(lqMoi(job).length)h+='<div class="meta" style="margin-top:12px"><a href="#" onclick="return lqDaGui(\''+jobId+'\',1)" style="color:var(--cam);font-weight:700">Khách đã có các link này rồi, đánh dấu đã gửi</a></div>';
-  var cho=job.tasks.filter(function(t){return !t.linkDang;});
-  if(cho.length)h+='<div class="meta" style="margin-top:8px">Chưa có link: '+cho.map(function(t){return esc(chanName(t.chan))+(t.stage>=DONE?' (đã đăng, máy đang tìm)':' (chưa đăng)');}).join(', ')+'. Máy tìm link lúc '+LQ_GIO+'; máy tìm sai thì dán lại ở "Điền / sửa" của kênh đó.</div>';
+  var chua=job.tasks.filter(function(t){return t.stage<DONE;}),thieu=lqThieuChu(job);
+  if(chua.length||thieu)h+='<div class="meta" style="margin-top:8px">'+(chua.length?'Chưa đăng: '+chua.map(function(t){return esc(chanName(t.chan));}).join(', ')+'. ':'')+(thieu?'Đã đăng, máy đang tìm link: '+thieu+'. ':'')+'Máy tìm link lúc '+LQ_GIO+'; máy tìm sai thì dán lại ở "Điền / sửa" của kênh đó.</div>';
   openSheet(h);return false;
 }
 function lqGui(jobId){
@@ -659,7 +676,7 @@ function lqChep(jobId){
 }
 function lqDaGui(jobId){
   var ghi=function(){var job=getJob(jobId);if(!job){closeSheet();render();return;}
-    job.lqGui={luc:Date.now(),ai:me?loginDisplay(me).name:"",ds:lqCo(job).map(function(t){return t.linkDang;})};
+    job.lqGui={luc:Date.now(),ai:me?loginDisplay(me).name:"",ds:lqTatCa(job)};
     job.up=Date.now();save();closeSheet();render();};
   /* lấy bản mới nhất trước khi ghi để không đè mất việc người khác vừa nhập */
   apiGet().then(function(s){if(s)DB=s;ghi();}).catch(ghi);
@@ -674,8 +691,10 @@ function taskInfo(t,choSua,jobId){
   p.push(t.ngayQuay?'Quay '+dmy(t.ngayQuay):'<span class="muted">chưa có ngày quay</span>');
   p.push(t.ngayDemo?'Demo '+dmy(t.ngayDemo):'<span class="muted">chưa có ngày gửi demo</span>');
   var lk=linkKhungCua(t);
-  var l=[linkA(lk,"Cảnh + khung"),linkA(t.link,"Demo"),linkA(t.linkDang,"Bài đã đăng")].filter(Boolean);
-  if(BAO_CAO&&t.stage>=DONE&&!t.linkDang)l.push('<span class="muted">'+(Date.now()-(t.dangLuc||t.up||0)<3*86400000?'⏳ máy đang tự tìm link bài':'máy chưa tìm thấy link bài, dán ở "Điền / sửa"')+'</span>');
+  var l=[linkA(lk,"Cảnh + khung"),linkA(t.link,"Demo")].filter(Boolean);
+  if(BAO_CAO){var bl=linksKenh(t);if(bl.length)l.push('Bài đã đăng: '+bl.map(function(x){return linkA(x.u,NEN_TEN[x.n]||x.n);}).join(', '));
+    var th=nenThieu(t);if(th.length)l.push('<span class="muted">'+(Date.now()-(t.dangLuc||t.up||0)<4*86400000?'⏳ máy đang tìm link ':'máy chưa thấy link ')+th.map(function(n){return NEN_TEN[n];}).join(', ')+'</span>');}
+  else if(t.linkDang)l.push(linkA(t.linkDang,"Bài đã đăng"));
   if(!lk)l.push('<span class="muted">chưa có link cảnh + khung</span>');
   else l.push(t.khungGui?'<span style="color:var(--xanh2)">✓ đã gửi khung cho '+(t.khungCho?esc(t.khungCho):'edit')+' '+dmy(isoCua(t.khungGui))+'</span>':'<span class="muted">chưa gửi khung cho edit</span>');
   var h='<div class="tinfo">'+p.join(" · ")+'<br>'+l.join(" · ");
@@ -703,7 +722,8 @@ function taskSheet(jobId,chanId){
   if(t.linkCanh&&t.linkKhung&&t.linkCanh!==t.linkKhung)h+='<div class="meta" style="margin-top:6px">Link cảnh điền riêng trước đây: '+linkA(t.linkCanh,"mở link cảnh cũ")+'</div>';
   h+='<label class="f">Gửi khung cho ai edit</label><select class="inp" id="t_cho"><option value="">— Chọn người nhận khung —</option>'+DS_EDIT.concat(t.khungCho&&DS_EDIT.indexOf(t.khungCho)<0?[t.khungCho]:[]).map(function(n){return '<option'+(n===t.khungCho?' selected':'')+'>'+esc(n)+'</option>';}).join("")+'</select>';
   h+='<label class="f">Link demo (nếu có)</label><input class="inp" id="t_link" inputmode="url" value="'+esc(t.link||"")+'" placeholder="Dán link demo">';
-  if(BAO_CAO)h+='<label class="f">Link bài đã đăng <span class="muted" style="font-weight:600">— máy tự tìm, chỉ dán khi máy tìm sai</span></label><input class="inp" id="t_dang" inputmode="url" value="'+esc(t.linkDang||"")+'" placeholder="Để trống, máy tự tìm sau khi bấm Đã đăng">';
+  if(BAO_CAO){h+='<label class="f">Link bài đã đăng <span class="muted" style="font-weight:600">— máy tự tìm, chỉ dán khi máy tìm sai</span></label>';
+    nenCua(chanId).forEach(function(n){h+='<div class="row" style="gap:8px;align-items:center;margin-top:6px"><span style="width:84px;flex:none;font-size:14px;font-weight:700">'+NEN_TEN[n]+'</span><input class="inp" style="margin:0;flex:1;min-width:0" id="t_dang_'+n+'" inputmode="url" value="'+esc(linkNen(t,n))+'" placeholder="Để trống, máy tự tìm"></div>';});}
   h+='<div class="meta" style="margin-top:8px">'+(t.khungGui?'✓ Đã báo gửi khung cho '+(t.khungCho?esc(t.khungCho):'edit')+' lúc '+dmy(isoCua(t.khungGui))+(t.khungAi?' ('+esc(t.khungAi)+' báo)':'')+'. <a href="#" onclick="return boGuiKhung(\''+jobId+'\',\''+chanId+'\')" style="color:var(--cam);font-weight:700">Bỏ đánh dấu</a>':'Chọn tên người nhận rồi bấm nút xanh: chỉ người đó (và Account, QL) được báo.')+'</div>';
   h+='<div style="margin-top:16px"><button class="btn" id="t_luu" onclick="taskSave(\''+jobId+'\',\''+chanId+'\')">Lưu</button>';
   if(!t.khungGui)h+='<button class="btn xanh" style="margin-top:8px" onclick="taskSave(\''+jobId+'\',\''+chanId+'\',1)">✓ Đã gửi khung cho edit</button>';
@@ -714,8 +734,9 @@ function boGuiKhung(jobId,chanId){var t=taskOf(getJob(jobId),chanId);if(t){t.khu
 function taskSave(jobId,chanId,gui){
   var g=function(id){return document.getElementById(id).value.trim();};
   var v={ngayQuay:g("t_quay"),ngayDemo:g("t_demo"),linkKhung:g("t_khung"),link:g("t_link"),khungCho:g("t_cho")};
-  if(document.getElementById("t_dang"))v.linkDang=layLink(g("t_dang"));
-  var sai=["linkKhung","link","linkDang"].filter(function(k){return v[k]&&!linkOk(v[k]);});
+  var vn={};if(BAO_CAO)nenCua(chanId).forEach(function(n){var e=document.getElementById("t_dang_"+n);if(e)vn[n]=layLink(e.value);});
+  if("tt" in vn)v.linkDang=vn.tt;
+  var sai=["linkKhung","link","linkDang"].filter(function(k){return v[k]&&!linkOk(v[k]);}).concat(Object.keys(vn).filter(function(n){return vn[n]&&!linkOk(vn[n]);}));
   if(sai.length){alert("Link phải bắt đầu bằng http:// hoặc https://");return;}
   if(gui&&!v.linkKhung){alert("Dán link cảnh + khung trước rồi mới báo đã gửi cho edit");return;}
   if(gui&&!v.khungCho){alert("Chọn tên người nhận khung trước đã");return;}
@@ -728,6 +749,7 @@ function taskSave(jobId,chanId,gui){
     if(gui){t.khungGui=Date.now();t.khungAi=ai;}
     t.khungChoId=idNguoi(v.khungCho);
     for(var k in v){if(!ql&&(k==="ngayQuay"||k==="ngayDemo"))continue;t[k]=v[k];}
+    Object.keys(vn).forEach(function(n){if(n!=="tt"){t.linkNen=t.linkNen||{};if(vn[n])t.linkNen[n]=vn[n];else delete t.linkNen[n];}});
     if(ql&&vHan!==null)t.han=vHan;
     if(ql&&vTien!==null)t.tien=parseInt(vTien,10)||0;
     if(t.stage>=DONE&&!t.dangLuc)t.dangLuc=t.up;   /* kênh đăng trước bản 20: giữ lần cập nhật cuối làm ngày đăng */
