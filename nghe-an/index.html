@@ -202,6 +202,9 @@ function dtSheet(){
 function chamTien(n){n=parseInt(n,10)||0;return n?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,"."):"";}
 function soTien(v){return parseInt(String(v==null?"":v).replace(/\D/g,""),10)||0;}
 function goTien(el){el.value=chamTien(soTien(el.value));}
+function phanGiam(){var e=document.getElementById("f_giam");if(!e)return 0;var g=parseFloat(String(e.value).replace(",",".").replace(/[^\d.]/g,""))||0;return g<0?0:(g>100?100:g);}
+function tienSauGiam(goc,g){return g?Math.round(goc*(100-g)/100):goc;}
+function tinhGiam(){var el=document.getElementById("f_sau"),ft=document.getElementById("f_tien");if(!el||!ft)return;var g=phanGiam(),t=soTien(ft.value);if(!g||!t){el.innerHTML="";return;}var sau=tienSauGiam(t,g);el.innerHTML='Sau giảm '+String(g).replace(".",",")+'%: <b style="color:var(--cam-dam)">'+fmtTien(sau)+'</b> · bớt '+fmtTien(t-sau);}
 function fmtTien(n){n=parseInt(n,10)||0;if(!n)return "";return chamTien(n)+"đ";}
 
 /* ---------- Dữ liệu ---------- */
@@ -444,7 +447,7 @@ function dpCard(job){
   var htxt=tre?"Có kênh trễ":(jobActive(job)?"Đang chạy":"Đã xong");
   var g=pkg(job.goiId);
   var h='<div class="card"><div class="jobtop"><div style="min-width:0"><div class="kh">'+esc(job.khach)+'</div>'+
-    '<div class="goiLine">'+(goiTen(job)?esc(goiTen(job)):"Gói —")+(job.tien?' · '+fmtTien(job.tien):'')+' · '+job.tasks.length+' KOL</div></div>'+
+    '<div class="goiLine">'+(goiTen(job)?esc(goiTen(job)):"Gói —")+(job.tien?' · '+fmtTien(job.tien)+(job.giam?' (giảm '+String(job.giam).replace(".",",")+'%)':''):'')+' · '+job.tasks.length+' KOL</div></div>'+
     '<div class="han '+hcls+'">'+htxt+'<span class="d">hạn '+dmy(job.han)+'</span></div></div>';
   h+='<div class="ovbar"><span style="width:'+jobAvg(job)+'%"></span></div>';
   h+='<div class="chrows">'+job.tasks.map(function(t){
@@ -675,7 +678,7 @@ function chanChecklist(selectedIds,le){
 function leSum(){
   var s=document.getElementById("f_goi");if(!s||s.value!==LE_ID)return;
   var sum=0;DB.channels.forEach(function(c){var el=document.getElementById("chk_"+c.id);if(el&&el.checked)sum+=giaLe(c.id);});
-  var t=document.getElementById("f_tien");if(t)t.value=chamTien(sum);
+  var t=document.getElementById("f_tien");if(t)t.value=chamTien(sum);tinhGiam();
 }
 function jobForm(job){
   var isNew=!job;
@@ -688,33 +691,34 @@ function jobForm(job){
   if(BAOGIA_URL)h+='<div class="meta" style="margin-top:6px">Giá và kênh của gói lấy từ báo giá, thỉnh thoảng có đổi. <a href="'+BAOGIA_URL+'" target="_blank" style="color:var(--cam);font-weight:700">Kiểm tra báo giá</a></div>';
   h+='<label class="f">KOL nhận job <span class="muted" style="font-weight:600">— bỏ tích để đổi KOL</span></label><div id="f_chans">'+chanChecklist(selIds,curGoi===LE_ID)+'</div>';
   h+='<label class="f">Hạn đăng</label><input class="inp" id="f_han" type="date" value="'+(job?job.han:"")+'">';
-  h+='<label class="f">Số tiền (đ) <span class="muted" style="font-weight:600">— sửa tay được</span></label><input class="inp" id="f_tien" type="text" inputmode="numeric" oninput="goTien(this)" value="'+chamTien(job&&job.tien?job.tien:(pkg(curGoi)?pkg(curGoi).tien:""))+'">';
+  h+='<label class="f">Số tiền (đ) <span class="muted" style="font-weight:600">— sửa tay được</span></label><input class="inp" id="f_tien" type="text" inputmode="numeric" oninput="goTien(this);tinhGiam()" value="'+chamTien(job&&(job.tienGoc||job.tien)?(job.tienGoc||job.tien):(pkg(curGoi)?pkg(curGoi).tien:""))+'">';
+  h+='<label class="f">Giảm (%) <span class="muted" style="font-weight:600">— để trống nếu không giảm</span></label><input class="inp" id="f_giam" type="text" inputmode="decimal" oninput="tinhGiam()" value="'+(job&&job.giam?String(job.giam).replace(".",","):"")+'" placeholder="VD: 10"><div class="meta" id="f_sau" style="margin-top:6px"></div>';
   h+='<label class="f">Ghi chú (tùy chọn)</label><input class="inp" id="f_ghi" value="'+(job?esc(job.ghichu):"")+'" placeholder="VD: khách muốn quay giờ đông">';
   h+='<div style="margin-top:18px"><button class="btn" onclick="saveJob(\''+(job?job.id:"")+'\')">'+(isNew?"Giao job cho các kênh":"Lưu")+'</button>';
   if(job)h+='<button class="btn ghost" style="margin-top:8px" onclick="delJob(\''+job.id+'\')">Xóa job này</button>';
   h+='<button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Đóng</button></div>';
-  openSheet(h);
+  openSheet(h);tinhGiam();
 }
 function onGoiChange(){
-  if(document.getElementById("f_goi").value===LE_ID){document.getElementById("f_chans").innerHTML=chanChecklist([],true);var t0=document.getElementById("f_tien");if(t0)t0.value="";return;}
-  var g=pkg(document.getElementById("f_goi").value);if(!g)return;document.getElementById("f_chans").innerHTML=chanChecklist(g.chans.slice());var t=document.getElementById("f_tien");if(t&&g.tien)t.value=chamTien(g.tien);}
+  if(document.getElementById("f_goi").value===LE_ID){document.getElementById("f_chans").innerHTML=chanChecklist([],true);var t0=document.getElementById("f_tien");if(t0)t0.value="";tinhGiam();return;}
+  var g=pkg(document.getElementById("f_goi").value);if(!g)return;document.getElementById("f_chans").innerHTML=chanChecklist(g.chans.slice());var t=document.getElementById("f_tien");if(t&&g.tien)t.value=chamTien(g.tien);tinhGiam();}
 function saveJob(id){
   var khach=document.getElementById("f_khach").value.trim();
   var goiId=document.getElementById("f_goi").value;
   var han=document.getElementById("f_han").value;
-  var tien=soTien(document.getElementById("f_tien").value);
+  var tienGoc=soTien(document.getElementById("f_tien").value),giam=phanGiam(),tien=tienSauGiam(tienGoc,giam);
   var ghi=document.getElementById("f_ghi").value.trim();
   var chosen=DB.channels.filter(function(c){var el=document.getElementById("chk_"+c.id);return el&&el.checked;}).map(function(c){return c.id;});
   if(!khach){alert("Nhập tên khách/quán");return;}
   if(!han){alert("Chọn hạn đăng");return;}
   if(!chosen.length){alert("Chọn ít nhất 1 kênh");return;}
   if(id){
-    var job=getJob(id);job.khach=khach;job.goiId=goiId;job.han=han;job.tien=tien;job.ghichu=ghi;
+    var job=getJob(id);job.khach=khach;job.goiId=goiId;job.han=han;job.tien=tien;job.ghichu=ghi;if(giam){job.giam=giam;job.tienGoc=tienGoc;}else{delete job.giam;delete job.tienGoc;}
     var old=job.tasks;
     job.tasks=chosen.map(function(c){var ex=old.filter(function(x){return x.chan===c;})[0];return ex?ex:{chan:c,stage:0,link:"",up:Date.now()};});
     job.up=Date.now();
   }else{
-    DB.jobs.push({id:jid(),khach:khach,goiId:goiId,han:han,tien:tien,ghichu:ghi,tasks:chosen.map(function(c){return {chan:c,stage:0,link:"",up:Date.now()};}),up:Date.now()});
+    var jm={id:jid(),khach:khach,goiId:goiId,han:han,tien:tien,ghichu:ghi,tasks:chosen.map(function(c){return {chan:c,stage:0,link:"",up:Date.now()};}),up:Date.now()};if(giam){jm.giam=giam;jm.tienGoc=tienGoc;}DB.jobs.push(jm);
   }
   save();closeSheet();render();
 }
