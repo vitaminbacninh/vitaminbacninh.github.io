@@ -332,7 +332,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="29";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="30";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -829,7 +829,7 @@ function channelBlocks(personId){
 }
 function renderMine(){
   var chs=DB.channels.filter(function(c){return c.pt===me.id;}).map(function(c){return c.ten;});
-  var h=congBlock()+'<div class="hint">Bạn phụ trách: '+(chs.length?esc(chs.join(", ")):"chưa phụ trách KOL nào")+'. Chạm nút cam khi xong một bước — Account thấy ngay.</div>';
+  var h=thuongBlock()+congBlock()+'<div class="hint">Bạn phụ trách: '+(chs.length?esc(chs.join(", ")):"chưa phụ trách KOL nào")+'. Chạm nút cam khi xong một bước — Account thấy ngay.</div>';
   var r=channelBlocks(me.id);
   h+=khungBlock();
   if(!r.blocks.length){app.innerHTML=h+'<div class="empty">Chưa có việc nào cho KOL của bạn.<br>Khi Account tạo job có KOL bạn phụ trách, việc sẽ hiện ở đây.</div>';return;}
@@ -928,6 +928,76 @@ function congLuu(){
   var b=document.querySelector(".sheet .btn"); if(b){b.disabled=true;b.textContent="Đang lưu…";}
   var dat=function(){ congAll()[me.id]={luc:Date.now(),ten:me.ten,ds:ds,ghi:ghi}; save(); closeSheet(); render(); };
   /* lấy bản mới nhất rồi mới ghi, để không đè bảng công người khác vừa lưu */
+  apiGet().then(function(st){ if(st)DB=st; dat(); }).catch(dat);
+}
+/* ---------- Bảng thưởng doanh thu (chỉ anh Ngân điền; anh dặn 10/12/2026) ---------- */
+/* Mốc xét trên doanh thu riêng kênh Thổ Địa Bắc Ninh, thang bắt đầu từ 50 triệu.
+   Khoản này KHÔNG có công thức — anh nhìn doanh thu rồi cho số. Cập nhật DT_THODIA mỗi kỳ. */
+var DT_THODIA={"2026-11":51200000,"2026-12":53760000};
+var THUONG_AI=["p_chuc","h_ta"];
+function laSep(){ return !!me && me.id==="h_dinhngan"; }
+function thuongAll(){ if(!DB.thuong)DB.thuong={}; if(!DB.thuong[KY_CONG])DB.thuong[KY_CONG]={}; return DB.thuong[KY_CONG]; }
+function thuongCua(pid){ return (DB.thuong&&DB.thuong[KY_CONG]&&DB.thuong[KY_CONG][pid])||null; }
+function thuongTong(){ var a=(DB.thuong&&DB.thuong[KY_CONG])||{}, t=0; for(var k in a){ t+=parseInt(a[k].tien,10)||0; } return t; }
+function thuongBlock(){
+  if(!laSep())return "";
+  var t=thuongTong(), dt=DT_THODIA[KY_CONG];
+  return '<div class="cg" onclick="thuongXem()">'+
+    '<div class="cgt">💰 Thưởng doanh thu '+KY_TEN+'</div>'+
+    '<div class="cgp">'+(t?fmtTien(t)+" · đã điền":"Chưa điền — bấm để cho số")+
+    (dt?'<span class="cgd">Kênh Thổ Địa '+KY_TEN+': '+fmtTien(dt)+'</span>':'')+'</div></div>';
+}
+function thuongDs(){
+  var ds=THUONG_AI.slice();
+  var a=(DB.thuong&&DB.thuong[KY_CONG])||{};
+  for(var k in a){ if(ds.indexOf(k)<0)ds.push(k); }
+  return ds;
+}
+function thuongSheet(){
+  var dt=DT_THODIA[KY_CONG], ds=thuongDs();
+  var h='<h3>Thưởng doanh thu '+KY_TEN+'</h3>';
+  h+='<div class="cghd">Căn cứ</div><div class="cgai"><div>Doanh thu kênh Thổ Địa Bắc Ninh'+
+     '<span class="ch">'+(dt?fmtTien(dt):"chưa có số")+' · thang mốc bắt đầu từ 50 triệu'+'</span></div></div>';
+  h+='<div class="cgai"><div>Tháng 10/2026 để so<span class="ch">doanh thu khoảng 80–100 triệu, gần 100 → Chúc 3.500.000, Tiến An 1.500.000</span></div></div>';
+  h+='<div class="cghd">Cho số</div>';
+  ds.forEach(function(pid,i){
+    var p=byId(DB.people,pid), c=thuongCua(pid);
+    h+='<div class="cgrow"><div class="cgk">'+esc(p?p.ten:pid)+'</div>'+
+       '<input class="cgs" id="tg_s_'+i+'" data-pid="'+pid+'" type="number" inputmode="numeric" min="0" step="100000" '+
+       'placeholder="0" value="'+((c&&c.tien)||"")+'" oninput="thuongTinh()"></div>';
+  });
+  h+='<label class="f">Ghi chú</label><textarea id="tg_ghi" class="inp" rows="2" placeholder="Ghi chú (không bắt buộc)">'+
+     esc((((DB.thuong||{})[KY_CONG]||{}).__ghi)||"")+'</textarea>';
+  h+='<div class="cgtong" id="tgtong"></div>';
+  h+='<button class="btn" onclick="thuongLuu()">Lưu</button>'+
+     '<button class="btn ghost" onclick="closeSheet()">Đóng</button>';
+  openSheet(h); thuongTinh();
+}
+function thuongXem(){ thuongSheet(); }
+function thuongDoc(){
+  var ds=thuongDs(), out={};
+  for(var i=0;i<ds.length;i++){
+    var e=document.getElementById("tg_s_"+i); if(!e)continue;
+    var v=parseInt(e.value,10)||0; if(v>0)out[e.getAttribute("data-pid")]=v;
+  }
+  return out;
+}
+function thuongTinh(){
+  var el=document.getElementById("tgtong"); if(!el)return;
+  var o=thuongDoc(), t=0, n=0;
+  for(var k in o){ t+=o[k]; n++; }
+  el.innerHTML=(t?fmtTien(t):"0đ")+'<span>'+(n?n+" người":"Chưa cho số ai")+'</span>';
+}
+function thuongLuu(){
+  var o=thuongDoc(), ghi=(document.getElementById("tg_ghi")||{}).value||"";
+  var b=document.querySelector(".sheet .btn"); if(b){b.disabled=true;b.textContent="Đang lưu…";}
+  var dat=function(){
+    var a=thuongAll();
+    for(var k in a){ if(k!=="__ghi")delete a[k]; }
+    for(var p in o){ a[p]={tien:o[p],luc:Date.now()}; }
+    if(ghi)a.__ghi=ghi; else delete a.__ghi;
+    save(); closeSheet(); render();
+  };
   apiGet().then(function(st){ if(st)DB=st; dat(); }).catch(dat);
 }
 function congTongHop(){
