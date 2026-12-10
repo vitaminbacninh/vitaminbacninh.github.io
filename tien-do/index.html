@@ -332,7 +332,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="32";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="33";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -853,6 +853,10 @@ function demKenh(ten){var d=DEM_KENH[KY_CONG]||{};return (ten in d)?d[ten]:null;
 /* Người KHÔNG phải khai bảng công: lương cố định, không ăn theo số video.
    Hoàng Thị Duyệt (mẹ anh Ngân, kênh U50) — anh dặn 10/12/2026: "tháng nào lương cũng cố định 5 triệu". */
 var KHONG_KHAI=["h_s8us"];
+/* Người ăn lương cứng theo MỐC số video: cứng đã bao gồm bấy nhiêu video, vượt mới tính thêm.
+   Trần Quân: 10 triệu cho 60 video/tháng (anh dặn 10/12/2026 — vẫn khai để biết sửa được bao nhiêu). */
+var MOC_VIDEO={"h_tq":60};
+function mocCua(pid){ return MOC_VIDEO[pid]||0; }
 function phaiKhai(p){ return p.vaitro!=="kenh" && KHONG_KHAI.indexOf(p.id)<0; }
 var congMap=[];
 function congAll(){ if(!DB.cong)DB.cong={}; if(!DB.cong[KY_CONG])DB.cong[KY_CONG]={}; return DB.cong[KY_CONG]; }
@@ -921,6 +925,9 @@ function congTinh(){
   var el=document.getElementById("cgtong"); if(!el)return;
   var ds=congDoc(), n=0, t=0, qua=congQua();
   ds.forEach(function(d){n+=d.s;t+=d.s*giaCong(me.ten,d.v);});
+  var moc=mocCua(me.id);
+  if(moc){ el.innerHTML=n+"/"+moc+" video"+'<span>'+(n>moc?("Vượt mốc "+(n-moc)+" video — anh Ngân tính thêm phần vượt."):("Lương cứng đã gồm "+moc+" video/tháng."))+'</span>'+
+      (qua.length?'<span class="cgcanh">⚠️ '+qua.map(function(q){return esc(q.k)+": bạn khai "+q.s+" mà kênh chỉ đăng "+q.d;}).join("; ")+'. Xem lại giúp.</span>':''); return; }
   el.innerHTML=n+" video"+(t?" · "+fmtTien(t):"")+'<span>'+(t?"Tạm tính theo đơn giá đang áp. Anh Ngân chốt lại khi trả lương.":"Chưa có đơn giá cho phần việc này — anh Ngân tính tay.")+'</span>'+
     (qua.length?'<span class="cgcanh">⚠️ '+qua.map(function(q){return esc(q.k)+": bạn khai "+q.s+" mà kênh chỉ đăng "+q.d;}).join("; ")+'. Xem lại giúp.</span>':'');
 }
@@ -1051,7 +1058,8 @@ function congXem(){
   h+=da.map(function(p){
     var c=all[p.id];
     var chi=(c.ds||[]).map(function(d){return esc(d.k)+" "+d.s+(d.v!=="Dựng"?" ("+d.v.toLowerCase()+")":"");}).join(" · ");
-    return '<div class="cgai"><div>'+esc(p.ten)+'<span class="ch">'+chi+(c.ghi?' — '+esc(c.ghi):'')+'</span></div><b>'+congVid(c)+' vid'+(congTien(p.ten,c)?'<br>'+fmtTien(congTien(p.ten,c)):'')+'</b></div>';
+    var mc=mocCua(p.id), sv=congVid(c);
+    return '<div class="cgai'+(mc&&sv>mc?' qua':'')+'"><div>'+esc(p.ten)+'<span class="ch">'+chi+(c.ghi?' — '+esc(c.ghi):'')+(mc?' · mốc '+mc+' video'+(sv>mc?', vượt '+(sv-mc):''):'')+'</span></div><b>'+sv+(mc?'/'+mc:'')+' vid'+(congTien(p.ten,c)?'<br>'+fmtTien(congTien(p.ten,c)):'')+'</b></div>';
   }).join("");
   var theoKenh={};
   da.forEach(function(p){ (all[p.id].ds||[]).forEach(function(d){ var k=theoKenh[d.k]||(theoKenh[d.k]={s:0,ai:[]}); k.s+=d.s; k.ai.push(p.ten+" "+d.s); }); });
