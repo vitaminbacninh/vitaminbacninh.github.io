@@ -333,7 +333,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="41";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="42";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -849,7 +849,7 @@ var GIA_VIEC={"Quay":250000,"Cả quay và dựng":350000,"Quay và viết nội
 var KENH_NGOAI=["Hệ Thống Hamburger A Hy","Chị Linh Hamburger A-Hy","Thảo Ngân S99","Quyên Nhậu Đêm Hà Nội","Xe điện Nhật Minh Bắc Ninh","Xây nhà trọn gói Viettel Nghệ An"];
 /* Số video từng kênh THẬT đăng trong kỳ (quét TikTok 10/12/2026 bằng trình duyệt, cuộn hết tháng).
    Cập nhật mỗi kỳ: quét lại rồi thay số ở đây. */
-var DEM_KENH={"2026-11": {"Thổ Địa Bắc Ninh": 14, "Thuỳ Dương Korea": 20, "Xoài Trứng Nướng": 19, "Su Con Mẹ Xoài": 4, "Mai Mai Bắc Ninh": 0, "Bánh Mỳ Cô Phượng": 11, "Hương Trố Từ Sơn": 0, "U50 Bắc Ninh": 14, "Bắc Ninh Ăn Gì?": 2, "Quang Châu Ăn Gì": 4, "Độc Lạ Bắc Ninh": 5, "Lang Thang Bắc Ninh": 4, "Thổ Địa Từ Sơn": 3, "Người Bắc Ninh Chất": 0, "Thổ Địa Quế Võ": 10, "La Cà Bắc Ninh": 4, "Bắc Ninh Đi Đâu?": 1, "Bắc Ninh Chill": 0, "Một Ngày Bắc Ninh": 3, "Hệ Thống Hamburger A Hy": 23, "Thảo Ngân S99": 14, "Quyên Nhậu Đêm Hà Nội": 15, "Xe điện Nhật Minh Bắc Ninh": 6, "Chị Linh Hamburger A-Hy": 2, "Xây nhà trọn gói Viettel Nghệ An": 0}};
+var DEM_KENH={"2026-11": {"Thổ Địa Bắc Ninh": 14, "Thuỳ Dương Korea": 20, "Xoài Trứng Nướng": 19, "Su Con Mẹ Xoài": 4, "Mai Mai Bắc Ninh": 0, "Bánh Mỳ Cô Phượng": 11, "Hương Trố Từ Sơn": 0, "U50 Bắc Ninh": 14, "Bắc Ninh Ăn Gì?": 2, "Quang Châu Ăn Gì": 4, "Độc Lạ Bắc Ninh": 5, "Lang Thang Bắc Ninh": 4, "Thổ Địa Từ Sơn": 3, "Người Bắc Ninh Chất": 0, "Thổ Địa Quế Võ": 10, "La Cà Bắc Ninh": 4, "Bắc Ninh Đi Đâu?": 1, "Bắc Ninh Chill": 5, "Một Ngày Bắc Ninh": 3, "Hệ Thống Hamburger A Hy": 23, "Thảo Ngân S99": 14, "Quyên Nhậu Đêm Hà Nội": 15, "Xe điện Nhật Minh Bắc Ninh": 6, "Chị Linh Hamburger A-Hy": 2, "Xây nhà trọn gói Viettel Nghệ An": 0}};
 /* Số JOB BOOKING từng kênh mỗi kỳ (lấy từ tab TỔNG HỢP KOL, sheet BÁO CÁO DT CÁC KOL).
    Dùng để tách: kênh đăng = booking + video tự làm (daily). Anh dặn 10/12/2026: kênh Thổ Địa có
    video anh Ngân tự quay tự dựng, không phải booking — phải khai cả phần đó. */
