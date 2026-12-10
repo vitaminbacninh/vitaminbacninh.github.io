@@ -332,7 +332,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="31";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="32";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -829,7 +829,7 @@ function channelBlocks(personId){
 }
 function renderMine(){
   var chs=DB.channels.filter(function(c){return c.pt===me.id;}).map(function(c){return c.ten;});
-  var h=thuongBlock()+congBlock()+'<div class="hint">Bạn phụ trách: '+(chs.length?esc(chs.join(", ")):"chưa phụ trách KOL nào")+'. Chạm nút cam khi xong một bước — Account thấy ngay.</div>';
+  var h=thuongBlock()+tichBlock()+congBlock()+'<div class="hint">Bạn phụ trách: '+(chs.length?esc(chs.join(", ")):"chưa phụ trách KOL nào")+'. Chạm nút cam khi xong một bước — Account thấy ngay.</div>';
   var r=channelBlocks(me.id);
   h+=khungBlock();
   if(!r.blocks.length){app.innerHTML=h+'<div class="empty">Chưa có việc nào cho KOL của bạn.<br>Khi Account tạo job có KOL bạn phụ trách, việc sẽ hiện ở đây.</div>';return;}
@@ -1005,6 +1005,36 @@ function thuongLuu(){
   };
   apiGet().then(function(st){ if(st)DB=st; dat(); }).catch(dat);
 }
+/* ---------- Tích cho mẹ Duyệt (anh dặn 10/12/2026) ---------- */
+/* Mỗi tháng: phần mẹ hưởng (KOL 50% kênh U50 sau khi trừ chi phí sản xuất) − 5.000.000 lương cứng
+   = tiền dư, anh Ngân giữ tích cho mẹ. Cập nhật mỗi kỳ từ tab riêng "U50 Bắc Ninh"
+   trong sheet BÁO CÁO DT CÁC KOL. */
+var ME_CUNG=5000000;
+var U50_KOL={"2026-10":7350000,"2026-11":8250000};
+var U50_GHI={"2026-10":"tab riêng U50 ghi 8.150.000 — Chúc đang sửa","2026-11":"tab riêng U50 ghi 7.750.000 — Chúc đang sửa"};
+function tichKy(){ var ks=[]; for(var k in U50_KOL)ks.push(k); ks.sort(); return ks; }
+function tichDu(k){ return (U50_KOL[k]||0)-ME_CUNG; }
+function tichTong(){ return tichKy().reduce(function(a,k){return a+tichDu(k);},0); }
+function tichXemDuoc(){ return !!me && (me.vaitro==="oc" || me.id==="h_dinhngan"); }
+function tichBlock(){
+  if(!tichXemDuoc())return "";
+  return '<div class="card cg" onclick="tichXem()"><div class="cgt">🐷 Tích cho mẹ Duyệt</div>'+
+    '<div class="cgp">'+fmtTien(tichTong())+' · '+tichKy().length+' tháng'+
+    '<span class="cgd">Lương cứng 5.000.000/tháng đã trả đủ, đây là phần dư</span></div></div>';
+}
+function tichXem(){
+  var h='<h3>Tích cho mẹ Duyệt</h3>'+
+    '<div class="cgai"><div>Cách tính<span class="ch">Phần mẹ hưởng (50% kênh U50 sau khi trừ chi phí quay dựng) − 5.000.000 lương cứng = tiền dư anh Ngân giữ tích.</span></div></div>'+
+    '<div class="cghd">Từng tháng</div>';
+  tichKy().forEach(function(k){
+    h+='<div class="cgai"><div>'+kyTen(k)+
+       '<span class="ch">Phần mẹ '+fmtTien(U50_KOL[k])+' − 5.000.000'+(U50_GHI[k]?' · '+esc(U50_GHI[k]):'')+'</span></div>'+
+       '<b>'+fmtTien(tichDu(k))+'</b></div>';
+  });
+  h+='<div class="cgtong">'+fmtTien(tichTong())+'<span>Tổng đang tích cho mẹ</span></div>';
+  h+='<button class="btn ghost" onclick="closeSheet()">Đóng</button>';
+  openSheet(h);
+}
 function congTongHop(){
   if(!me||me.vaitro!=="oc")return "";
   var all=congAll(), ds=DB.people.filter(phaiKhai);
@@ -1111,6 +1141,7 @@ function renderBoard(){
   // nếu Account cũng phụ trách kênh -> việc của bạn
   var r=channelBlocks(me.id);
   h+=congTongHop();
+  h+=tichBlock();
   h+=lqChoGui();
   h+=khungBlock();
   if(r.blocks.length){
