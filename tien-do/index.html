@@ -332,7 +332,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="36";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="37";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -972,8 +972,11 @@ function thuongDs(){
 function thuongSheet(){
   var dt=DT_THODIA[KY_CONG], ds=thuongDs();
   var h='<h3>Thưởng doanh thu '+KY_TEN+'</h3>';
-  h+='<div class="cghd">Căn cứ</div><div class="cgai"><div>Doanh thu kênh Thổ Địa Bắc Ninh'+
-     '<span class="ch">'+(dt?fmtTien(dt):"chưa có số")+' · thang mốc bắt đầu từ 50 triệu'+'</span></div></div>';
+  var MOC_THUONG=60000000;
+  var duoi=(dt&&dt<MOC_THUONG);
+  h+='<div class="cghd">Căn cứ</div><div class="cgai'+(duoi?' qua':'')+'"><div>Doanh thu kênh Thổ Địa Bắc Ninh'+
+     '<span class="ch">'+(dt?fmtTien(dt):"chưa có số")+' · chưa tới mốc thì không có thưởng (anh chốt 10/12/2026: mốc '+fmtTien(MOC_THUONG)+')'+'</span></div></div>';
+  if(duoi)h+='<div class="cgai"><div>Tháng này không có thưởng<span class="ch">doanh thu '+fmtTien(dt)+' còn thiếu '+fmtTien(MOC_THUONG-dt)+' nữa mới tới mốc</span></div></div>';
   h+='<div class="cgai"><div>Tháng 10/2026 để so<span class="ch">doanh thu khoảng 80–100 triệu, gần 100 → Chúc 3.500.000, Tiến An 1.500.000</span></div></div>';
   h+='<div class="cghd">Cho số</div>';
   ds.forEach(function(pid,i){
