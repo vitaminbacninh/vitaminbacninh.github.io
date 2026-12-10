@@ -145,6 +145,10 @@
   /* --- Bảng công (10/12/2026) --- */
   .cg{cursor:pointer}
   .cg.nhac{border-color:var(--cam);background:#fff7f0}
+  .cgd{display:block;font-size:11.5px;color:var(--mut);font-weight:400;margin-top:1px}
+  .cgrow.qua .cgs{border-color:#d33;background:#fff5f5}
+  .cgai.qua{background:#fff5f5}
+  .cgcanh{display:block;font-size:12.5px;color:#b42318;font-weight:600;margin-top:6px}
   .cgs:disabled,.cgv:disabled{background:#f2f3f4;color:var(--mut)}
   .cgt{font-weight:800;font-size:15px}
   .cgp{font-size:13px;color:var(--mut);margin-top:3px}
@@ -328,7 +332,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="27";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="28";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -842,6 +846,10 @@ var VIEC_CONG=["Dựng","Quay","Cả quay và dựng","Quay và viết nội dun
 var GIA_DUNG={"Tùng Dương":200000,"Đình Tuế":180000,"Quốc Đạt":180000,"Minh Anh":180000};
 var GIA_VIEC={"Quay":250000,"Cả quay và dựng":350000,"Quay và viết nội dung":350000};
 var KENH_NGOAI=["A-HY Hamburger (S99)","Xe điện Nhật Minh","Chị Quyên nhậu đêm","Viettel Nghệ An"];
+/* Số video từng kênh THẬT đăng trong kỳ (quét TikTok 10/12/2026 bằng trình duyệt, cuộn hết tháng).
+   Cập nhật mỗi kỳ: quét lại rồi thay số ở đây. */
+var DEM_KENH={"2026-11": {"Thổ Địa Bắc Ninh": 14, "Thuỳ Dương Korea": 20, "Xoài Trứng Nướng": 19, "Su Con Mẹ Xoài": 4, "Mai Mai Bắc Ninh": 0, "Bánh Mỳ Cô Phượng": 11, "Hương Trố Từ Sơn": 0, "U50 Bắc Ninh": 14, "Bắc Ninh Ăn Gì?": 2, "Quang Châu Ăn Gì": 4, "Độc Lạ Bắc Ninh": 5, "Lang Thang Bắc Ninh": 4, "Thổ Địa Từ Sơn": 3, "Người Bắc Ninh Chất": 0, "Thổ Địa Quế Võ": 10, "La Cà Bắc Ninh": 4, "Bắc Ninh Đi Đâu?": 1, "Bắc Ninh Chill": 0, "Một Ngày Bắc Ninh": 3}};
+function demKenh(ten){var d=DEM_KENH[KY_CONG]||{};return (ten in d)?d[ten]:null;}
 var congMap=[];
 function congAll(){ if(!DB.cong)DB.cong={}; if(!DB.cong[KY_CONG])DB.cong[KY_CONG]={}; return DB.cong[KY_CONG]; }
 function congCua(pid){ return (DB.cong&&DB.cong[KY_CONG]&&DB.cong[KY_CONG][pid])||null; }
@@ -868,7 +876,8 @@ function congSheet(){
   var g=congDsKenh(me.id,cu), i=0; congMap=[];
   function dong(ten){
     var o=cu[ten]||{}, id=i++; congMap.push(ten);
-    return '<div class="cgrow"><div class="cgk">'+esc(ten)+'</div>'+
+    var dm=demKenh(ten);
+    return '<div class="cgrow" id="cg_r_'+id+'"><div class="cgk">'+esc(ten)+(dm===null?'':'<span class="cgd">kênh đăng '+dm+' video</span>')+'</div>'+
       '<input class="cgs" id="cg_s_'+id+'" inputmode="numeric" value="'+(o.s||"")+'" placeholder="0" oninput="congTinh()"'+(congKhoa()?" disabled":"")+'>'+
       '<select class="cgv" id="cg_v_'+id+'" onchange="congTinh()"'+(congKhoa()?" disabled":"")+'>'+VIEC_CONG.map(function(v){return '<option'+((o.v||"Dựng")===v?" selected":"")+'>'+v+'</option>';}).join("")+'</select></div>';
   }
@@ -892,16 +901,29 @@ function congDoc(){
   }
   return ds;
 }
+function congQua(){
+  var qua=[];
+  for(var i=0;i<congMap.length;i++){
+    var e=document.getElementById("cg_s_"+i), r=document.getElementById("cg_r_"+i); if(!e)continue;
+    var sv=parseInt(e.value,10)||0, vi=(document.getElementById("cg_v_"+i)||{}).value||"Dựng", dm=demKenh(congMap[i]);
+    var x=(dm!==null&&sv>dm);
+    if(r)r.className="cgrow"+(x?" qua":"");
+    if(x)qua.push({k:congMap[i],s:sv,d:dm});
+  }
+  return qua;
+}
 function congTinh(){
   var el=document.getElementById("cgtong"); if(!el)return;
-  var ds=congDoc(), n=0, t=0;
+  var ds=congDoc(), n=0, t=0, qua=congQua();
   ds.forEach(function(d){n+=d.s;t+=d.s*giaCong(me.ten,d.v);});
-  el.innerHTML=n+" video"+(t?" · "+fmtTien(t):"")+'<span>'+(t?"Tạm tính theo đơn giá đang áp. Anh Ngân chốt lại khi trả lương.":"Chưa có đơn giá cho phần việc này — anh Ngân tính tay.")+'</span>';
+  el.innerHTML=n+" video"+(t?" · "+fmtTien(t):"")+'<span>'+(t?"Tạm tính theo đơn giá đang áp. Anh Ngân chốt lại khi trả lương.":"Chưa có đơn giá cho phần việc này — anh Ngân tính tay.")+'</span>'+
+    (qua.length?'<span class="cgcanh">⚠️ '+qua.map(function(q){return esc(q.k)+": bạn khai "+q.s+" mà kênh chỉ đăng "+q.d;}).join("; ")+'. Xem lại giúp.</span>':'');
 }
 function congLuu(){
   if(congKhoa()){alert("Kỳ này đã chốt sổ, không sửa được nữa.");return;}
-  var ds=congDoc();
+  var ds=congDoc(), qua=congQua();
   if(!ds.length&&!confirm("Bạn chưa điền số video nào. Vẫn lưu?"))return;
+  if(qua.length&&!confirm("Có kênh bạn khai nhiều hơn số video kênh đó đăng trong kỳ ("+qua.map(function(q){return q.k+" "+q.s+"/"+q.d;}).join(", ")+"). Vẫn lưu?"))return;
   var ghi=(document.getElementById("cg_ghi")||{}).value||"";
   var b=document.querySelector(".sheet .btn"); if(b){b.disabled=true;b.textContent="Đang lưu…";}
   var dat=function(){ congAll()[me.id]={luc:Date.now(),ten:me.ten,ds:ds,ghi:ghi}; save(); closeSheet(); render(); };
@@ -925,6 +947,12 @@ function congXem(){
     var c=all[p.id];
     var chi=(c.ds||[]).map(function(d){return esc(d.k)+" "+d.s+(d.v!=="Dựng"?" ("+d.v.toLowerCase()+")":"");}).join(" · ");
     return '<div class="cgai"><div>'+esc(p.ten)+'<span class="ch">'+chi+(c.ghi?' — '+esc(c.ghi):'')+'</span></div><b>'+congVid(c)+' vid'+(congTien(p.ten,c)?'<br>'+fmtTien(congTien(p.ten,c)):'')+'</b></div>';
+  }).join("");
+  var theoKenh={};
+  da.forEach(function(p){ (all[p.id].ds||[]).forEach(function(d){ var k=theoKenh[d.k]||(theoKenh[d.k]={s:0,ai:[]}); k.s+=d.s; k.ai.push(p.ten+" "+d.s); }); });
+  var lech=Object.keys(theoKenh).filter(function(k){var dm=demKenh(k);return dm!==null&&theoKenh[k].s>dm;});
+  if(lech.length)h+='<div class="cghd">Cần xem lại</div>'+lech.map(function(k){
+    return '<div class="cgai qua"><div>'+esc(k)+'<span class="ch">khai '+theoKenh[k].s+' · kênh chỉ đăng '+demKenh(k)+' — '+esc(theoKenh[k].ai.join(", "))+'</span></div></div>';
   }).join("");
   if(chua.length)h+='<div class="cghd">Chưa khai</div><div class="cgchua">'+chua.map(function(p){return esc(p.ten);}).join(", ")+'</div>';
   var toi=all[me.id];
