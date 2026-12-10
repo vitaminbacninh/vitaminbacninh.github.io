@@ -332,7 +332,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="35";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="36";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -1021,8 +1021,8 @@ function thuongLuu(){
    = tiền dư, anh Ngân giữ tích cho mẹ. Cập nhật mỗi kỳ từ tab riêng "U50 Bắc Ninh"
    trong sheet BÁO CÁO DT CÁC KOL. */
 var ME_CUNG=5000000;
-var U50_KOL={"2026-10":7350000,"2026-11":7250000};
-var U50_GHI={"2026-10":"tab riêng U50 ghi 8.150.000 (có thêm job Đa khoa Thu Cúc 2tr) — chờ Chúc chốt","2026-11":"Chúc sửa 10/12: Ngưu Ma Vương 2tr thay vì 4tr"};
+var U50_KOL={"2026-10":8150000,"2026-11":7250000};
+var U50_GHI={"2026-10":"8 job, gồm Đa khoa Thu Cúc 2tr — Chúc xác nhận 10/12. Trước T11 sổ gộp doanh thu U50 vào Thổ Địa.","2026-11":"8 job, cả ba bảng đã khớp 17.700.000"};
 function tichKy(){ var ks=[]; for(var k in U50_KOL)ks.push(k); ks.sort(); return ks; }
 function tichDu(k){ return (U50_KOL[k]||0)-ME_CUNG; }
 function tichTong(){ return tichKy().reduce(function(a,k){return a+tichDu(k);},0); }
