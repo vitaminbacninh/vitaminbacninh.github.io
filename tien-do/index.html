@@ -332,7 +332,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="30";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="31";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -850,6 +850,10 @@ var KENH_NGOAI=["Hệ Thống Hamburger A Hy","Chị Linh Hamburger A-Hy","Thả
    Cập nhật mỗi kỳ: quét lại rồi thay số ở đây. */
 var DEM_KENH={"2026-11": {"Thổ Địa Bắc Ninh": 14, "Thuỳ Dương Korea": 20, "Xoài Trứng Nướng": 19, "Su Con Mẹ Xoài": 4, "Mai Mai Bắc Ninh": 0, "Bánh Mỳ Cô Phượng": 11, "Hương Trố Từ Sơn": 0, "U50 Bắc Ninh": 14, "Bắc Ninh Ăn Gì?": 2, "Quang Châu Ăn Gì": 4, "Độc Lạ Bắc Ninh": 5, "Lang Thang Bắc Ninh": 4, "Thổ Địa Từ Sơn": 3, "Người Bắc Ninh Chất": 0, "Thổ Địa Quế Võ": 10, "La Cà Bắc Ninh": 4, "Bắc Ninh Đi Đâu?": 1, "Bắc Ninh Chill": 0, "Một Ngày Bắc Ninh": 3, "Hệ Thống Hamburger A Hy": 23, "Thảo Ngân S99": 14, "Quyên Nhậu Đêm Hà Nội": 15, "Xe điện Nhật Minh Bắc Ninh": 6, "Chị Linh Hamburger A-Hy": 2, "Xây nhà trọn gói Viettel Nghệ An": 0}};
 function demKenh(ten){var d=DEM_KENH[KY_CONG]||{};return (ten in d)?d[ten]:null;}
+/* Người KHÔNG phải khai bảng công: lương cố định, không ăn theo số video.
+   Hoàng Thị Duyệt (mẹ anh Ngân, kênh U50) — anh dặn 10/12/2026: "tháng nào lương cũng cố định 5 triệu". */
+var KHONG_KHAI=["h_s8us"];
+function phaiKhai(p){ return p.vaitro!=="kenh" && KHONG_KHAI.indexOf(p.id)<0; }
 var congMap=[];
 function congAll(){ if(!DB.cong)DB.cong={}; if(!DB.cong[KY_CONG])DB.cong[KY_CONG]={}; return DB.cong[KY_CONG]; }
 function congCua(pid){ return (DB.cong&&DB.cong[KY_CONG]&&DB.cong[KY_CONG][pid])||null; }
@@ -859,6 +863,7 @@ function giaCong(pten,v){ return v==="Dựng"?(GIA_DUNG[pten]||0):(GIA_VIEC[v]||
 function congVid(c){ return ((c&&c.ds)||[]).reduce(function(s,d){return s+(parseInt(d.s,10)||0);},0); }
 function congTien(pten,c){ return ((c&&c.ds)||[]).reduce(function(s,d){return s+(parseInt(d.s,10)||0)*giaCong(pten,d.v);},0); }
 function congBlock(){
+  if(me&&!phaiKhai(me))return "";
   if(!me||me.vaitro==="kenh")return "";
   var c=congCua(me.id), n=congVid(c), t=congTien(me.ten,c), kh=congKhoa();
   var p=c?(n+" video"+(t?" · "+fmtTien(t)+" tạm tính":"")+" · đã khai "+timeAgo(c.luc)+(kh?" · đã chốt sổ":"")):(kh?"Kỳ này đã chốt sổ — bạn không khai":"Chưa khai — chạm để điền số video của bạn");
@@ -1002,14 +1007,14 @@ function thuongLuu(){
 }
 function congTongHop(){
   if(!me||me.vaitro!=="oc")return "";
-  var all=congAll(), ds=DB.people.filter(function(p){return p.vaitro!=="kenh";});
+  var all=congAll(), ds=DB.people.filter(phaiKhai);
   var da=ds.filter(function(p){return all[p.id];});
   var n=0,t=0; da.forEach(function(p){n+=congVid(all[p.id]);t+=congTien(p.ten,all[p.id]);});
   return '<div class="card cg" onclick="congXem()"><div class="cgt">🗒️ Bảng công '+KY_TEN+(congKhoa()?' · đã chốt':'')+'</div>'+
     '<div class="cgp">'+da.length+'/'+ds.length+' người đã khai · '+n+' video'+(t?' · '+fmtTien(t)+' tạm tính':'')+'</div></div>';
 }
 function congXem(){
-  var all=congAll(), ds=DB.people.filter(function(p){return p.vaitro!=="kenh";});
+  var all=congAll(), ds=DB.people.filter(phaiKhai);
   var da=ds.filter(function(p){return all[p.id];}), chua=ds.filter(function(p){return !all[p.id];});
   var n=0,t=0; da.forEach(function(p){n+=congVid(all[p.id]);t+=congTien(p.ten,all[p.id]);});
   var h='<h3>Bảng công '+KY_TEN+(congKhoa()?' · đã chốt':'')+'</h3><div class="cgtong">'+n+' video'+(t?' · '+fmtTien(t):'')+'<span>'+da.length+'/'+ds.length+' người đã khai</span></div>';
@@ -1034,7 +1039,7 @@ function congXem(){
   openSheet(h);
 }
 function congVanBan(){
-  var all=congAll(), ds=DB.people.filter(function(p){return p.vaitro!=="kenh";});
+  var all=congAll(), ds=DB.people.filter(phaiKhai);
   var da=ds.filter(function(p){return all[p.id];}), chua=ds.filter(function(p){return !all[p.id];});
   var out=["BẢNG CÔNG "+KY_TEN.toUpperCase(),""], n=0, t=0;
   da.forEach(function(p){
