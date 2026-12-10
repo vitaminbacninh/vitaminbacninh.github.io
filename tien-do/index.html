@@ -144,6 +144,8 @@
   .pinso{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;color:var(--xanh);letter-spacing:.08em}
   /* --- Bảng công (10/12/2026) --- */
   .cg{cursor:pointer}
+  .cg.nhac{border-color:var(--cam);background:#fff7f0}
+  .cgs:disabled,.cgv:disabled{background:#f2f3f4;color:var(--mut)}
   .cgt{font-weight:800;font-size:15px}
   .cgp{font-size:13px;color:var(--mut);margin-top:3px}
   .cghd{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;margin:14px 0 6px}
@@ -326,7 +328,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="26";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="27";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -833,7 +835,9 @@ function renderMine(){
 
 
 /* ---------- Bảng công: anh em tự khai số video (anh Ngân dặn 10/12/2026) ---------- */
-var KY_CONG="2026-11", KY_TEN="tháng 11/2026";
+function kyMacDinh(){var d=new Date(),y=d.getFullYear(),m=d.getMonth();if(d.getDate()<=10){m--;if(m<0){m=11;y--;}}return y+"-"+("0"+(m+1)).slice(-2);}
+function kyTen(k){var p=String(k||"").split("-");return p[1]?("tháng "+parseInt(p[1],10)+"/"+p[0]):k;}
+var KY_CONG=kyMacDinh(), KY_TEN=kyTen(KY_CONG);
 var VIEC_CONG=["Dựng","Quay","Cả quay và dựng","Quay và viết nội dung"];
 var GIA_DUNG={"Tùng Dương":200000,"Đình Tuế":180000,"Quốc Đạt":180000,"Minh Anh":180000};
 var GIA_VIEC={"Quay":250000,"Cả quay và dựng":350000,"Quay và viết nội dung":350000};
@@ -841,14 +845,16 @@ var KENH_NGOAI=["A-HY Hamburger (S99)","Xe điện Nhật Minh","Chị Quyên nh
 var congMap=[];
 function congAll(){ if(!DB.cong)DB.cong={}; if(!DB.cong[KY_CONG])DB.cong[KY_CONG]={}; return DB.cong[KY_CONG]; }
 function congCua(pid){ return (DB.cong&&DB.cong[KY_CONG]&&DB.cong[KY_CONG][pid])||null; }
+function congChot(){ return (DB.congChot&&DB.congChot[KY_CONG])||null; }
+function congKhoa(){ return !!congChot(); }
 function giaCong(pten,v){ return v==="Dựng"?(GIA_DUNG[pten]||0):(GIA_VIEC[v]||0); }
 function congVid(c){ return ((c&&c.ds)||[]).reduce(function(s,d){return s+(parseInt(d.s,10)||0);},0); }
 function congTien(pten,c){ return ((c&&c.ds)||[]).reduce(function(s,d){return s+(parseInt(d.s,10)||0)*giaCong(pten,d.v);},0); }
 function congBlock(){
   if(!me||me.vaitro==="kenh")return "";
-  var c=congCua(me.id), n=congVid(c), t=congTien(me.ten,c);
-  var p=c?(n+" video"+(t?" · "+fmtTien(t)+" tạm tính":"")+" · đã khai "+timeAgo(c.luc)):"Chưa khai — chạm để điền";
-  return '<div class="card cg" onclick="congSheet()"><div class="cgt">🗒️ Bảng công '+KY_TEN+'</div><div class="cgp">'+esc(p)+'</div></div>';
+  var c=congCua(me.id), n=congVid(c), t=congTien(me.ten,c), kh=congKhoa();
+  var p=c?(n+" video"+(t?" · "+fmtTien(t)+" tạm tính":"")+" · đã khai "+timeAgo(c.luc)+(kh?" · đã chốt sổ":"")):(kh?"Kỳ này đã chốt sổ — bạn không khai":"Chưa khai — chạm để điền số video của bạn");
+  return '<div class="card cg'+(!c&&!kh?" nhac":"")+'" onclick="congSheet()"><div class="cgt">🗒️ Bảng công '+KY_TEN+'</div><div class="cgp">'+esc(p)+'</div></div>';
 }
 function congDsKenh(pid,cu){
   var mine=DB.channels.filter(function(c){return c.pt===pid;}).map(function(c){return c.ten;});
@@ -863,16 +869,18 @@ function congSheet(){
   function dong(ten){
     var o=cu[ten]||{}, id=i++; congMap.push(ten);
     return '<div class="cgrow"><div class="cgk">'+esc(ten)+'</div>'+
-      '<input class="cgs" id="cg_s_'+id+'" inputmode="numeric" value="'+(o.s||"")+'" placeholder="0" oninput="congTinh()">'+
-      '<select class="cgv" id="cg_v_'+id+'" onchange="congTinh()">'+VIEC_CONG.map(function(v){return '<option'+((o.v||"Dựng")===v?" selected":"")+'>'+v+'</option>';}).join("")+'</select></div>';
+      '<input class="cgs" id="cg_s_'+id+'" inputmode="numeric" value="'+(o.s||"")+'" placeholder="0" oninput="congTinh()"'+(congKhoa()?" disabled":"")+'>'+
+      '<select class="cgv" id="cg_v_'+id+'" onchange="congTinh()"'+(congKhoa()?" disabled":"")+'>'+VIEC_CONG.map(function(v){return '<option'+((o.v||"Dựng")===v?" selected":"")+'>'+v+'</option>';}).join("")+'</select></div>';
   }
+  var kh=congKhoa();
   var h='<h3>Bảng công '+KY_TEN+'</h3>'+
-    '<div class="hint">Chỉ tính video ĐÃ ĐĂNG trong tháng 11. Video dựng xong chưa đăng thì để sang kỳ sau. Một video hai người cùng làm thì chỉ một người khai.</div>';
+    (kh?'<div class="hint">Kỳ này đã chốt sổ'+(congChot().ai?' ('+esc(congChot().ai)+')':'')+'. Không sửa được nữa — cần đổi thì báo Account.</div>'
+       :'<div class="hint">Chỉ tính video ĐÃ ĐĂNG trong '+KY_TEN+'. Video dựng xong chưa đăng thì để sang kỳ sau. Một video hai người cùng làm thì chỉ một người khai.</div>');
   if(g.mine.length)h+='<div class="cghd">Kênh bạn phụ trách</div>'+g.mine.map(dong).join("");
   h+='<div class="cghd">'+(g.mine.length?'Kênh khác':'Tất cả kênh')+'</div>'+g.khac.map(dong).join("")+
     '<label class="f">Ghi chú</label><textarea class="inp" id="cg_ghi" rows="2" placeholder="Kênh chưa có trong danh sách, tiền đã ứng, việc khác…">'+esc(c.ghi||"")+'</textarea>'+
     '<div class="cgtong" id="cgtong"></div>'+
-    '<div class="row"><button class="btn" onclick="congLuu()">Lưu bảng công</button><button class="btn ghost" onclick="closeSheet()">Đóng</button></div>';
+    '<div class="row">'+(kh?'':'<button class="btn" onclick="congLuu()">Lưu bảng công</button>')+'<button class="btn ghost" onclick="closeSheet()">Đóng</button></div>';
   openSheet(h); congTinh();
 }
 function congDoc(){
@@ -891,6 +899,7 @@ function congTinh(){
   el.innerHTML=n+" video"+(t?" · "+fmtTien(t):"")+'<span>'+(t?"Tạm tính theo đơn giá đang áp. Anh Ngân chốt lại khi trả lương.":"Chưa có đơn giá cho phần việc này — anh Ngân tính tay.")+'</span>';
 }
 function congLuu(){
+  if(congKhoa()){alert("Kỳ này đã chốt sổ, không sửa được nữa.");return;}
   var ds=congDoc();
   if(!ds.length&&!confirm("Bạn chưa điền số video nào. Vẫn lưu?"))return;
   var ghi=(document.getElementById("cg_ghi")||{}).value||"";
@@ -904,22 +913,59 @@ function congTongHop(){
   var all=congAll(), ds=DB.people.filter(function(p){return p.vaitro!=="kenh";});
   var da=ds.filter(function(p){return all[p.id];});
   var n=0,t=0; da.forEach(function(p){n+=congVid(all[p.id]);t+=congTien(p.ten,all[p.id]);});
-  return '<div class="card cg" onclick="congXem()"><div class="cgt">🗒️ Bảng công '+KY_TEN+'</div>'+
+  return '<div class="card cg" onclick="congXem()"><div class="cgt">🗒️ Bảng công '+KY_TEN+(congKhoa()?' · đã chốt':'')+'</div>'+
     '<div class="cgp">'+da.length+'/'+ds.length+' người đã khai · '+n+' video'+(t?' · '+fmtTien(t)+' tạm tính':'')+'</div></div>';
 }
 function congXem(){
   var all=congAll(), ds=DB.people.filter(function(p){return p.vaitro!=="kenh";});
   var da=ds.filter(function(p){return all[p.id];}), chua=ds.filter(function(p){return !all[p.id];});
   var n=0,t=0; da.forEach(function(p){n+=congVid(all[p.id]);t+=congTien(p.ten,all[p.id]);});
-  var h='<h3>Bảng công '+KY_TEN+'</h3><div class="cgtong">'+n+' video'+(t?' · '+fmtTien(t):'')+'<span>'+da.length+'/'+ds.length+' người đã khai</span></div>';
+  var h='<h3>Bảng công '+KY_TEN+(congKhoa()?' · đã chốt':'')+'</h3><div class="cgtong">'+n+' video'+(t?' · '+fmtTien(t):'')+'<span>'+da.length+'/'+ds.length+' người đã khai</span></div>';
   h+=da.map(function(p){
     var c=all[p.id];
     var chi=(c.ds||[]).map(function(d){return esc(d.k)+" "+d.s+(d.v!=="Dựng"?" ("+d.v.toLowerCase()+")":"");}).join(" · ");
     return '<div class="cgai"><div>'+esc(p.ten)+'<span class="ch">'+chi+(c.ghi?' — '+esc(c.ghi):'')+'</span></div><b>'+congVid(c)+' vid'+(congTien(p.ten,c)?'<br>'+fmtTien(congTien(p.ten,c)):'')+'</b></div>';
   }).join("");
   if(chua.length)h+='<div class="cghd">Chưa khai</div><div class="cgchua">'+chua.map(function(p){return esc(p.ten);}).join(", ")+'</div>';
-  h+='<div class="row" style="margin-top:14px"><button class="btn ghost" onclick="closeSheet()">Đóng</button></div>';
+  var toi=all[me.id];
+  h+='<div class="row" style="margin-top:14px">'+
+    (congKhoa()?'':'<button class="btn" onclick="closeSheet();congSheet()">'+(toi?'Sửa bảng công của tôi':'Khai bảng công của tôi')+'</button>')+
+    '<button class="btn ghost" onclick="congChep()">Chép bảng</button>'+
+    (congKhoa()?'<button class="btn ghost" onclick="congMoChot()">Mở lại kỳ này</button>':'<button class="btn ghost" onclick="congDongSo()">Chốt sổ kỳ này</button>')+
+    '<button class="btn ghost" onclick="closeSheet()">Đóng</button></div>';
   openSheet(h);
+}
+function congVanBan(){
+  var all=congAll(), ds=DB.people.filter(function(p){return p.vaitro!=="kenh";});
+  var da=ds.filter(function(p){return all[p.id];}), chua=ds.filter(function(p){return !all[p.id];});
+  var out=["BẢNG CÔNG "+KY_TEN.toUpperCase(),""], n=0, t=0;
+  da.forEach(function(p){
+    var c=all[p.id], v=congVid(c), ti=congTien(p.ten,c); n+=v; t+=ti;
+    out.push(p.ten+" — "+v+" video"+(ti?" — "+fmtTien(ti):""));
+    (c.ds||[]).forEach(function(d){out.push("   "+d.k+": "+d.s+" ("+d.v.toLowerCase()+")");});
+    if(c.ghi)out.push("   Ghi chú: "+c.ghi);
+  });
+  out.push("");
+  out.push("Tổng: "+n+" video"+(t?" — "+fmtTien(t)+" (tạm tính)":""));
+  if(chua.length)out.push("Chưa khai: "+chua.map(function(p){return p.ten;}).join(", "));
+  return out.join(String.fromCharCode(10));
+}
+function congChep(){
+  var v=congVanBan();
+  try{navigator.clipboard.writeText(v).then(function(){alert("Đã chép bảng công. Dán vào Zalo gửi anh Ngân.");},function(){prompt("Chép đoạn này:",v);});}
+  catch(e){prompt("Chép đoạn này:",v);}
+  return false;
+}
+function congDongSo(){
+  if(!confirm("Chốt sổ bảng công "+KY_TEN+"? Anh em sẽ không sửa được số nữa."))return;
+  var ai=me?loginDisplay(me).name:"";
+  var dat=function(){ if(!DB.congChot)DB.congChot={}; DB.congChot[KY_CONG]={luc:Date.now(),ai:ai}; save(); closeSheet(); render(); };
+  apiGet().then(function(st){ if(st)DB=st; dat(); }).catch(dat);
+}
+function congMoChot(){
+  if(!confirm("Mở lại bảng công "+KY_TEN+" cho anh em sửa?"))return;
+  var dat=function(){ if(DB.congChot)delete DB.congChot[KY_CONG]; save(); closeSheet(); render(); };
+  apiGet().then(function(st){ if(st)DB=st; dat(); }).catch(dat);
 }
 
 /* ---------- Màn một kênh (kênh tự nhập) ---------- */
@@ -962,7 +1008,6 @@ function renderBoard(){
   // nếu Account cũng phụ trách kênh -> việc của bạn
   var r=channelBlocks(me.id);
   h+=congTongHop();
-  h+=congBlock();
   h+=lqChoGui();
   h+=khungBlock();
   if(r.blocks.length){
