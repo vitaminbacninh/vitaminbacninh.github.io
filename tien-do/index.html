@@ -332,7 +332,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="38";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="39";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -829,7 +829,7 @@ function channelBlocks(personId){
 }
 function renderMine(){
   var chs=DB.channels.filter(function(c){return c.pt===me.id;}).map(function(c){return c.ten;});
-  var h=thuongBlock()+tichBlock()+congBlock()+'<div class="hint">Bạn phụ trách: '+(chs.length?esc(chs.join(", ")):"chưa phụ trách KOL nào")+'. Chạm nút cam khi xong một bước — Account thấy ngay.</div>';
+  var h=thuongBlock()+tichBlock()+ctBlock()+congBlock()+'<div class="hint">Bạn phụ trách: '+(chs.length?esc(chs.join(", ")):"chưa phụ trách KOL nào")+'. Chạm nút cam khi xong một bước — Account thấy ngay.</div>';
   var r=channelBlocks(me.id);
   h+=khungBlock();
   if(!r.blocks.length){app.innerHTML=h+'<div class="empty">Chưa có việc nào cho KOL của bạn.<br>Khi Account tạo job có KOL bạn phụ trách, việc sẽ hiện ở đây.</div>';return;}
@@ -1033,6 +1033,47 @@ function tichKy(){ var ks=[]; for(var k in U50_KOL)ks.push(k); ks.sort(); return
 function tichDu(k){ return (U50_KOL[k]||0)-ME_CUNG; }
 function tichTong(){ return tichKy().reduce(function(a,k){return a+tichDu(k);},0); }
 function tichXemDuoc(){ return !!me && (me.vaitro==="oc" || me.id==="h_dinhngan"); }
+/* Bảng chi tiết video từng kênh — CHỈ chị Hưng và anh Ngân xem (anh dặn 10/12/2026).
+   Kiểm theo id, không theo vai: Chúc cũng vai "oc" nhưng không được xem. */
+function ctXemDuoc(){ return !!me && (me.id==="p_hung" || me.id==="h_dinhngan"); }
+function ctGom(){
+  var all=congAll(), k={};
+  DB.people.forEach(function(p){
+    var c=all[p.id]; if(!c)return;
+    (c.ds||[]).forEach(function(d){
+      var e=k[d.k]||(k[d.k]={s:0,ai:[]});
+      e.s+=(d.s||0); e.ai.push({ten:p.ten,s:d.s||0,v:d.v||"Dựng"});
+    });
+  });
+  var ds=[]; for(var ten in k)ds.push({ten:ten,s:k[ten].s,ai:k[ten].ai});
+  ds.sort(function(a,b){return b.s-a.s;});
+  return ds;
+}
+function ctBlock(){
+  if(!ctXemDuoc())return "";
+  var ds=ctGom(), t=0; ds.forEach(function(e){t+=e.s;});
+  return '<div class="card cg" onclick="ctXem()"><div class="cgt">📊 Chi tiết video từng kênh</div>'+
+    '<div class="cgp">'+t+' video · '+ds.length+' kênh'+
+    '<span class="cgd">Ai khai kênh nào, bao nhiêu video — chỉ anh Ngân và chị Hưng thấy</span></div></div>';
+}
+function ctXem(){
+  if(!ctXemDuoc())return;
+  var ds=ctGom(), t=0; ds.forEach(function(e){t+=e.s;});
+  var h='<h3>Chi tiết video từng kênh '+KY_TEN+'</h3>'+
+    '<div class="cgtong">'+t+' video<span>'+ds.length+' kênh có người khai</span></div>';
+  if(!ds.length)h+='<div class="cgchua">Chưa ai khai kỳ này.</div>';
+  ds.forEach(function(e){
+    var dm=demKenh(e.ten), x=(dm!==null&&e.s>dm);
+    var ai=e.ai.map(function(a){return esc(a.ten)+" "+a.s+(a.v!=="Dựng"?" ("+a.v.toLowerCase()+")":"");}).join(" · ");
+    h+='<div class="cgai'+(x?' qua':'')+'"><div>'+esc(e.ten)+
+       '<span class="ch">'+ai+(dm!==null?' — kênh đăng '+dm+(x?', khai nhiều hơn '+(e.s-dm):''):'')+'</span></div><b>'+e.s+' vid</b></div>';
+  });
+  var dm=DEM_KENH[KY_CONG]||{}, thieu=[];
+  for(var ten in dm){ if(dm[ten]>0 && !ds.some(function(e){return e.ten===ten;})) thieu.push(ten+" ("+dm[ten]+")"); }
+  if(thieu.length)h+='<div class="cghd">Kênh có đăng mà chưa ai khai</div><div class="cgchua">'+esc(thieu.join(", "))+'</div>';
+  h+='<button class="btn ghost" onclick="closeSheet()">Đóng</button>';
+  openSheet(h);
+}
 function tichBlock(){
   if(!tichXemDuoc())return "";
   return '<div class="card cg" onclick="tichXem()"><div class="cgt">🐷 Tích cho mẹ Duyệt</div>'+
@@ -1160,6 +1201,7 @@ function renderBoard(){
   var r=channelBlocks(me.id);
   h+=congTongHop();
   h+=tichBlock();
+  h+=ctBlock();
   h+=lqChoGui();
   h+=khungBlock();
   if(r.blocks.length){
