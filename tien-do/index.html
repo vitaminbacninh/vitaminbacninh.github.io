@@ -333,7 +333,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="40";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="41";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -850,6 +850,23 @@ var KENH_NGOAI=["Hệ Thống Hamburger A Hy","Chị Linh Hamburger A-Hy","Thả
 /* Số video từng kênh THẬT đăng trong kỳ (quét TikTok 10/12/2026 bằng trình duyệt, cuộn hết tháng).
    Cập nhật mỗi kỳ: quét lại rồi thay số ở đây. */
 var DEM_KENH={"2026-11": {"Thổ Địa Bắc Ninh": 14, "Thuỳ Dương Korea": 20, "Xoài Trứng Nướng": 19, "Su Con Mẹ Xoài": 4, "Mai Mai Bắc Ninh": 0, "Bánh Mỳ Cô Phượng": 11, "Hương Trố Từ Sơn": 0, "U50 Bắc Ninh": 14, "Bắc Ninh Ăn Gì?": 2, "Quang Châu Ăn Gì": 4, "Độc Lạ Bắc Ninh": 5, "Lang Thang Bắc Ninh": 4, "Thổ Địa Từ Sơn": 3, "Người Bắc Ninh Chất": 0, "Thổ Địa Quế Võ": 10, "La Cà Bắc Ninh": 4, "Bắc Ninh Đi Đâu?": 1, "Bắc Ninh Chill": 0, "Một Ngày Bắc Ninh": 3, "Hệ Thống Hamburger A Hy": 23, "Thảo Ngân S99": 14, "Quyên Nhậu Đêm Hà Nội": 15, "Xe điện Nhật Minh Bắc Ninh": 6, "Chị Linh Hamburger A-Hy": 2, "Xây nhà trọn gói Viettel Nghệ An": 0}};
+/* Số JOB BOOKING từng kênh mỗi kỳ (lấy từ tab TỔNG HỢP KOL, sheet BÁO CÁO DT CÁC KOL).
+   Dùng để tách: kênh đăng = booking + video tự làm (daily). Anh dặn 10/12/2026: kênh Thổ Địa có
+   video anh Ngân tự quay tự dựng, không phải booking — phải khai cả phần đó. */
+var DEM_BOOKING={"2026-11":{"Thổ Địa Bắc Ninh":10,"U50 Bắc Ninh":8,"Người Bắc Ninh Chất":5,
+ "La Cà Bắc Ninh":4,"Một Ngày Bắc Ninh":4,"Độc Lạ Bắc Ninh":3,"Bắc Ninh Chill":3,
+ "Lang Thang Bắc Ninh":2,"Thổ Địa Quế Võ":2,"Quang Châu Ăn Gì":2,"Bắc Ninh Ăn Gì?":1,
+ "Bắc Ninh Đi Đâu?":1}};
+function demBooking(ten){var d=DEM_BOOKING[KY_CONG]||{};return (ten in d)?d[ten]:null;}
+/* Mô tả một kênh: đăng bao nhiêu, trong đó mấy booking mấy tự làm. "" nếu chưa có số. */
+function kenhTach(ten){
+  var dm=demKenh(ten), bk=demBooking(ten);
+  if(dm===null&&bk===null)return "";
+  if(dm===null)return bk+" job booking";
+  if(bk===null)return "kênh đăng "+dm+" video";
+  if(bk>dm)return "kênh đăng "+dm+" · có "+bk+" job booking mà chưa thấy đăng đủ";
+  return "kênh đăng "+dm+" · "+bk+" booking + "+(dm-bk)+" tự làm";
+}
 function demKenh(ten){var d=DEM_KENH[KY_CONG]||{};return (ten in d)?d[ten]:null;}
 /* Người KHÔNG phải khai bảng công: lương cố định, không ăn theo số video.
    Hoàng Thị Duyệt (mẹ anh Ngân, kênh U50) — anh dặn 10/12/2026: "tháng nào lương cũng cố định 5 triệu". */
@@ -892,15 +909,15 @@ function congSheet(){
   var g=congDsKenh(me.id,cu), i=0; congMap=[];
   function dong(ten){
     var o=cu[ten]||{}, id=i++; congMap.push(ten);
-    var dm=demKenh(ten);
-    return '<div class="cgrow" id="cg_r_'+id+'"><div class="cgk">'+esc(ten)+(dm===null?'':'<span class="cgd">kênh đăng '+dm+' video</span>')+'</div>'+
+    var mo=kenhTach(ten);
+    return '<div class="cgrow" id="cg_r_'+id+'"><div class="cgk">'+esc(ten)+(mo?'<span class="cgd">'+mo+'</span>':'')+'</div>'+
       '<input class="cgs" id="cg_s_'+id+'" inputmode="numeric" value="'+(o.s||"")+'" placeholder="0" oninput="congTinh()"'+(congKhoa()?" disabled":"")+'>'+
       '<select class="cgv" id="cg_v_'+id+'" onchange="congTinh()"'+(congKhoa()?" disabled":"")+'>'+VIEC_CONG.map(function(v){return '<option'+((o.v||"Dựng")===v?" selected":"")+'>'+v+'</option>';}).join("")+'</select></div>';
   }
   var kh=congKhoa();
   var h='<h3>Bảng công '+KY_TEN+'</h3>'+
     (kh?'<div class="hint">Kỳ này đã chốt sổ'+(congChot().ai?' ('+esc(congChot().ai)+')':'')+'. Không sửa được nữa — cần đổi thì báo Account.</div>'
-       :'<div class="hint">Chỉ tính video ĐÃ ĐĂNG trong '+KY_TEN+'. Video dựng xong chưa đăng thì để sang kỳ sau. Một video hai người cùng làm thì chỉ một người khai.</div>');
+       :'<div class="hint">Khai <b>cả video booking và video tự quay tự dựng</b> — cứ video bạn làm là khai, không chỉ job của khách. Chỉ tính video ĐÃ ĐĂNG trong '+KY_TEN+'; dựng xong chưa đăng thì để sang kỳ sau. Một video hai người cùng làm thì chỉ một người khai.</div>');
   if(g.mine.length)h+='<div class="cghd">Kênh bạn phụ trách</div>'+g.mine.map(dong).join("");
   h+='<div class="cghd">'+(g.mine.length?'Kênh khác':'Tất cả kênh')+'</div>'+g.khac.map(dong).join("");
   /* Kênh không có trong danh sách — người khai tự gõ tên (anh dặn 10/12/2026, ví dụ Khánh An bất động sản). */
@@ -1099,12 +1116,16 @@ function ctXem(){
   ds.forEach(function(e){
     var dm=demKenh(e.ten), x=(dm!==null&&e.s>dm);
     var ai=e.ai.map(function(a){return esc(a.ten)+" "+a.s+(a.v!=="Dựng"?" ("+a.v.toLowerCase()+")":"");}).join(" · ");
+    var mo=kenhTach(e.ten);
     h+='<div class="cgai'+(x?' qua':'')+'"><div>'+esc(e.ten)+
-       '<span class="ch">'+ai+(dm!==null?' — kênh đăng '+dm+(x?', khai nhiều hơn '+(e.s-dm):''):'')+'</span></div><b>'+e.s+' vid</b></div>';
+       '<span class="ch">'+ai+(mo?' — '+mo:'')+(x?' · KHAI NHIỀU HƠN '+(e.s-dm):'')+'</span></div><b>'+e.s+' vid</b></div>';
   });
   var dm=DEM_KENH[KY_CONG]||{}, thieu=[];
   for(var ten in dm){ if(dm[ten]>0 && !ds.some(function(e){return e.ten===ten;})) thieu.push(ten+" ("+dm[ten]+")"); }
   if(thieu.length)h+='<div class="cghd">Kênh có đăng mà chưa ai khai</div><div class="cgchua">'+esc(thieu.join(", "))+'</div>';
+  var bkThieu=[], bd=DEM_BOOKING[KY_CONG]||{};
+  for(var tb in bd){ var d2=demKenh(tb); if(d2!==null&&bd[tb]>d2) bkThieu.push(tb+": "+bd[tb]+" job mà TikTok chỉ thấy "+d2); }
+  if(bkThieu.length)h+='<div class="cghd">Có job booking mà chưa thấy video</div><div class="cgai qua"><div><span class="ch">'+esc(bkThieu.join(" · "))+'</span></div></div>';
   h+='<button class="btn ghost" onclick="closeSheet()">Đóng</button>';
   openSheet(h);
 }
