@@ -332,7 +332,7 @@ var FB_CFG={apiKey:"AIzaSyAwTw3s0WNFhzLXE9RsfQmwMXl82WTZJaY",authDomain:"tien-do
 var VAPID="BMYwLlDwDTHsA0RjNEZGiiYoEyVwYdiv5zIWICI7hJcdJsWZgECsL8O6qlDNNpSm0_LOpKLqJnTJGLK3Ctsbn68";
 var fbReg=null, fbMsg=null, fbInit=false;
 function initFirebase(){ if(fbInit)return; if(typeof firebase==="undefined")return; try{ firebase.initializeApp(FB_CFG); fbMsg=firebase.messaging(); fbInit=true; }catch(e){} }
-var APP_VER="28";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
+var APP_VER="29";   // tăng cùng CACHE trong sw.js mỗi lần đưa bản mới lên
 var pushOk=false, pushErr="";
 /* Thanh trạng thái thông báo: cho người dùng thấy rõ đã bật chưa, vướng gì */
 function pushBar(){ try{
@@ -845,10 +845,10 @@ var KY_CONG=kyMacDinh(), KY_TEN=kyTen(KY_CONG);
 var VIEC_CONG=["Dựng","Quay","Cả quay và dựng","Quay và viết nội dung"];
 var GIA_DUNG={"Tùng Dương":200000,"Đình Tuế":180000,"Quốc Đạt":180000,"Minh Anh":180000};
 var GIA_VIEC={"Quay":250000,"Cả quay và dựng":350000,"Quay và viết nội dung":350000};
-var KENH_NGOAI=["A-HY Hamburger (S99)","Xe điện Nhật Minh","Chị Quyên nhậu đêm","Viettel Nghệ An"];
+var KENH_NGOAI=["Hệ Thống Hamburger A Hy","Chị Linh Hamburger A-Hy","Thảo Ngân S99","Quyên Nhậu Đêm Hà Nội","Xe điện Nhật Minh Bắc Ninh","Xây nhà trọn gói Viettel Nghệ An"];
 /* Số video từng kênh THẬT đăng trong kỳ (quét TikTok 10/12/2026 bằng trình duyệt, cuộn hết tháng).
    Cập nhật mỗi kỳ: quét lại rồi thay số ở đây. */
-var DEM_KENH={"2026-11": {"Thổ Địa Bắc Ninh": 14, "Thuỳ Dương Korea": 20, "Xoài Trứng Nướng": 19, "Su Con Mẹ Xoài": 4, "Mai Mai Bắc Ninh": 0, "Bánh Mỳ Cô Phượng": 11, "Hương Trố Từ Sơn": 0, "U50 Bắc Ninh": 14, "Bắc Ninh Ăn Gì?": 2, "Quang Châu Ăn Gì": 4, "Độc Lạ Bắc Ninh": 5, "Lang Thang Bắc Ninh": 4, "Thổ Địa Từ Sơn": 3, "Người Bắc Ninh Chất": 0, "Thổ Địa Quế Võ": 10, "La Cà Bắc Ninh": 4, "Bắc Ninh Đi Đâu?": 1, "Bắc Ninh Chill": 0, "Một Ngày Bắc Ninh": 3}};
+var DEM_KENH={"2026-11": {"Thổ Địa Bắc Ninh": 14, "Thuỳ Dương Korea": 20, "Xoài Trứng Nướng": 19, "Su Con Mẹ Xoài": 4, "Mai Mai Bắc Ninh": 0, "Bánh Mỳ Cô Phượng": 11, "Hương Trố Từ Sơn": 0, "U50 Bắc Ninh": 14, "Bắc Ninh Ăn Gì?": 2, "Quang Châu Ăn Gì": 4, "Độc Lạ Bắc Ninh": 5, "Lang Thang Bắc Ninh": 4, "Thổ Địa Từ Sơn": 3, "Người Bắc Ninh Chất": 0, "Thổ Địa Quế Võ": 10, "La Cà Bắc Ninh": 4, "Bắc Ninh Đi Đâu?": 1, "Bắc Ninh Chill": 0, "Một Ngày Bắc Ninh": 3, "Hệ Thống Hamburger A Hy": 23, "Thảo Ngân S99": 14, "Quyên Nhậu Đêm Hà Nội": 15, "Xe điện Nhật Minh Bắc Ninh": 6, "Chị Linh Hamburger A-Hy": 2, "Xây nhà trọn gói Viettel Nghệ An": 0}};
 function demKenh(ten){var d=DEM_KENH[KY_CONG]||{};return (ten in d)?d[ten]:null;}
 var congMap=[];
 function congAll(){ if(!DB.cong)DB.cong={}; if(!DB.cong[KY_CONG])DB.cong[KY_CONG]={}; return DB.cong[KY_CONG]; }
