@@ -49,17 +49,27 @@ main{max-width:640px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-right,
 .btn.do{background:#fff;color:var(--do);border:1.5px solid #F0C5BF}
 .btn.doOn{background:var(--do);color:#fff;border-color:var(--do)}
 .ngay{margin-top:20px}
-.nh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--xanh);padding:0 4px 8px}
+.nh{display:flex;flex-wrap:wrap;row-gap:4px;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--xanh);padding:0 4px 8px}
 .nh .nt{font-weight:600;color:var(--fg2);font-size:13px}
+.nh span{white-space:nowrap}
 .tag{font-size:11px;font-weight:800;background:var(--cam);color:#fff;border-radius:999px;padding:2px 9px;letter-spacing:.3px}
 .tag.mai{background:var(--xanh2)}
 .ngay.qua .nh{color:var(--fg2)}
 .ngay.qua .row{opacity:.65}
 .row{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;align-items:flex-start}
 .row:active{background:#F1F5F2}
-.g{flex:0 0 74px;font-weight:800;font-size:16px;color:var(--cam-dam);line-height:1.25}
+.g{flex:0 0 66px;font-weight:800;font-size:16px;color:var(--cam-dam);line-height:1.25}
 .g small{display:block;font-weight:600;font-size:12px;color:var(--fg2)}
 .g.cd{font-size:12px;font-weight:700;color:var(--fg2);padding-top:3px}
+.ck{flex:0 0 28px;width:28px;height:28px;margin-top:1px;border-radius:50%;border:2px solid #A9B8AE;background:#fff;position:relative;padding:0;cursor:pointer}
+.ck::before{content:"";position:absolute;inset:-10px}
+.ck.on{background:var(--xanh2);border-color:var(--xanh2)}
+.ck.on::after{content:"";position:absolute;left:8px;top:3px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.row.xong{background:#F1F6F2}
+.row.xong .vi{text-decoration:line-through;color:var(--fg2)}
+.row.xong .g{color:var(--fg2)}
+.dem{margin-left:auto;font-size:12px;font-weight:700;color:var(--xanh2);background:#E3EFE8;border-radius:999px;padding:2px 10px}
+.dem.het{background:var(--xanh2);color:#fff}
 .v{flex:1;min-width:0}
 .v .vi{font-weight:700;word-break:break-word}
 .v .no{font-size:13px;color:var(--fg2);margin-top:2px;word-break:break-word}
@@ -262,7 +272,7 @@ function veXem(){
 }
 function hang(x){
   var g=x.gio?('<div class="g">'+esc(x.gio)+(x.ket?'<small>đến '+esc(x.ket)+'</small>':"")+'</div>'):'<div class="g cd">Cả ngày</div>';
-  return '<div class="row" data-id="'+esc(x.id)+'">'+g+'<div class="v"><div class="vi">'+esc(x.viec)+'</div>'+(x.noi?'<div class="no">'+esc(x.noi)+'</div>':"")+'</div></div>';
+  return '<div class="row'+(x.xong?' xong':'')+'" data-id="'+esc(x.id)+'"><button type="button" class="ck'+(x.xong?' on':'')+'" aria-label="Đánh dấu đã làm" aria-pressed="'+(x.xong?'true':'false')+'"></button>'+g+'<div class="v"><div class="vi">'+esc(x.viec)+'</div>'+(x.noi?'<div class="no">'+esc(x.noi)+'</div>':"")+'</div></div>';
 }
 function ve(){
   var items=xemTat(), hn=iso(new Date());
@@ -278,7 +288,9 @@ function ve(){
   ds.forEach(function(n){
     var a=(by[n]||[]).slice().sort(function(x,y){return (x.gio||"").localeCompare(y.gio||"")||(x.viec||"").localeCompare(y.viec||"");});
     var tag=n===hn?'<span class="tag">HÔM NAY</span>':(n===iso(addNgay(new Date(),1))?'<span class="tag mai">NGÀY MAI</span>':"");
-    h+='<div class="ngay'+(n<hn?" qua":"")+'"><div class="nh">'+tag+'<span>'+esc(ten(n))+'</span><span class="nt">Âm '+esc(amNganGon(n))+'</span></div>'+
+    var tong=a.length, lam=a.filter(function(x){return x.xong;}).length;
+    var dem=(tong&&(lam>0||n===hn))?'<span class="dem'+(lam===tong?' het':'')+'">'+(lam===tong?'Xong hết ✓':'Đã làm '+lam+'/'+tong)+'</span>':"";
+    h+='<div class="ngay'+(n<hn?" qua":"")+'"><div class="nh">'+tag+'<span>'+esc(ten(n))+'</span><span class="nt">Âm '+esc(amNganGon(n))+'</span>'+dem+'</div>'+
        (a.length?a.map(hang).join(""):'<div class="trong">Chưa có việc nào.</div>')+'</div>';
   });
   document.getElementById("ds").innerHTML=h;
@@ -288,9 +300,16 @@ function ve(){
 function them(){
   var o=document.getElementById("o"), r=phanTich(o.value,ngChon);
   if(!r.viec){toast("Gõ việc gì nữa anh");o.focus();return;}
-  var it={id:nid(),ng:r.ng,gio:r.gio,ket:r.ket,viec:r.viec,noi:r.noi,tg:Date.now()};
+  var it={id:nid(),ng:r.ng,gio:r.gio,ket:r.ket,viec:r.viec,noi:r.noi,xong:0,tg:Date.now()};
   themOp({op:"set",it:it});
   o.value=""; veXem(); toast("Đã thêm · "+tenNgan(it.ng)+(it.gio?" "+it.gio:""));
+}
+
+/* ===== Tích đã làm ===== */
+function dauTich(id){
+  var x=xemTat().filter(function(e){return e.id===id;})[0]; if(!x)return;
+  var it={id:x.id,ng:x.ng,gio:x.gio||"",ket:x.ket||"",viec:x.viec,noi:x.noi||"",xong:x.xong?0:1,tg:Date.now()};
+  themOp({op:"set",it:it}); toast(it.xong?"Đã làm ✓":"Bỏ dấu đã làm");
 }
 
 /* ===== Sửa một việc ===== */
@@ -314,7 +333,7 @@ function moSua(id){
     var v=document.getElementById("s_v").value.trim(), d=document.getElementById("s_d").value;
     if(!v||!d){toast("Cần có việc và ngày");return;}
     var g=document.getElementById("s_g").value, k=document.getElementById("s_k").value;
-    themOp({op:"set",it:{id:id,ng:d,gio:g,ket:g?k:"",viec:v,noi:document.getElementById("s_n").value.trim(),tg:Date.now()}});
+    themOp({op:"set",it:{id:id,ng:d,gio:g,ket:g?k:"",viec:v,noi:document.getElementById("s_n").value.trim(),xong:x.xong?1:0,tg:Date.now()}});
     dongSua(); toast("Đã sửa");
   };
 }
@@ -326,7 +345,11 @@ document.getElementById("chips").addEventListener("change",function(e){if(e.targ
 document.getElementById("o").addEventListener("input",veXem);
 document.getElementById("o").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();them();}});
 document.getElementById("them").addEventListener("click",them);
-document.getElementById("ds").addEventListener("click",function(e){var r=e.target.closest(".row");if(r)moSua(r.getAttribute("data-id"));});
+document.getElementById("ds").addEventListener("click",function(e){
+  var c=e.target.closest(".ck");
+  if(c){var r0=c.closest(".row");if(r0)dauTich(r0.getAttribute("data-id"));return;}
+  var r=e.target.closest(".row");if(r)moSua(r.getAttribute("data-id"));
+});
 document.getElementById("daQua").addEventListener("click",function(){hienQua=!hienQua;ve();});
 document.getElementById("ov").addEventListener("click",function(e){if(e.target.id==="ov")dongSua();});
 document.getElementById("tt").addEventListener("click",function(){if(q.length)dongBo();});
