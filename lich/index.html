@@ -34,13 +34,14 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 "Be Vietnam Pro
 .tt.loi{color:#FFD2A8;font-weight:700;opacity:1;text-decoration:underline}
 main{max-width:640px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px))}
 .nhap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:14px;box-shadow:0 2px 10px rgba(15,61,46,.06)}
-.in{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--fg);outline:none}
+.in{flex:1;min-width:0;width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--fg);outline:none}
 .in:focus{border-color:var(--cam)}
 .xem{font-size:13px;color:var(--xanh2);min-height:18px;margin:8px 2px 0}
 .xem b{color:var(--cam-dam)}
-.hang{display:flex;gap:8px;align-items:center;margin-top:8px}
-.chips{display:flex;gap:5px;flex:1;flex-wrap:wrap;min-width:0}
-.chip{font:inherit;font-size:13px;font-weight:600;padding:8px 11px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--fg2);cursor:pointer;position:relative;overflow:hidden}
+.hang{display:flex;gap:8px;align-items:stretch}
+.hang .btn{padding:0 16px}
+.chips{display:flex;gap:5px;flex-wrap:wrap;min-width:0;margin-top:10px}
+.chip{font:inherit;font-size:13px;font-weight:600;padding:8px 10px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--fg2);cursor:pointer;position:relative;overflow:hidden}
 .chip.on{background:var(--cam-nhat);border-color:var(--cam);color:var(--cam-dam)}
 .chip input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
 .btn{font:inherit;font-size:16px;font-weight:800;padding:11px 18px;border:0;border-radius:12px;background:var(--cam);color:#fff;cursor:pointer}
@@ -54,6 +55,9 @@ main{max-width:640px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-right,
 .nh span{white-space:nowrap}
 .tag{font-size:11px;font-weight:800;background:var(--cam);color:#fff;border-radius:999px;padding:2px 9px;letter-spacing:.3px}
 .tag.mai{background:var(--xanh2)}
+.ngay.qua .nh{color:var(--fg2)}
+.nh.tap{cursor:pointer}
+.phan{margin:26px 4px 0;padding-top:14px;border-top:1px solid var(--line);font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--fg2)}
 .dieu{display:flex;align-items:flex-start;gap:6px;margin-bottom:8px}
 .dieu .nh{flex:1;min-width:0;justify-content:center;text-align:center;padding:6px 0}
 .dieu .dem{margin-left:0}
@@ -98,12 +102,12 @@ main{max-width:640px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-right,
 </header>
 <main id="main">
   <section class="nhap">
-    <input id="o" class="in" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="VD: 10h30 Review quán ở Từ Sơn">
-    <div class="xem" id="xem"></div>
     <div class="hang">
-      <div class="chips" id="chips"></div>
+      <input id="o" class="in" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="VD: 10h30 Review quán">
       <button class="btn" id="them" type="button">Thêm</button>
     </div>
+    <div class="chips" id="chips"></div>
+    <div class="xem" id="xem"></div>
   </section>
   <div id="ds"></div>
 </main>
@@ -255,15 +259,17 @@ function dongBo(){
 function themOp(o){q=q.filter(function(x){return (x.op==="set"?x.it.id:x.id)!==(o.op==="set"?o.it.id:o.id);});q.push(o);ghi("q",q);ve();dongBo();}
 
 /* ===== Giao diện ===== */
-var ngChon=iso(new Date()), homQua=iso(new Date());
-function doiNgay(n){ngChon=n;veChips();veXem();ve();}
+var ngChon=iso(new Date()), homQua=iso(new Date()), tatCa=false;
+function doiNgay(n){tatCa=false;ngChon=n;veChips();veXem();ve();}
+function xemTatCa(){tatCa=true;ngChon=iso(new Date());veChips();veXem();ve();}
 function toast(t){var e=document.getElementById("toast");e.textContent=t;e.className="toast on";clearTimeout(toast.t);toast.t=setTimeout(function(){e.className="toast";},1800);}
 function veChips(){
-  var hn=iso(new Date()), mai=iso(addNgay(new Date(),1)), khac=(ngChon!==hn&&ngChon!==mai);
+  var hn=iso(new Date()), mai=iso(addNgay(new Date(),1)), khac=(!tatCa&&ngChon!==hn&&ngChon!==mai);
   document.getElementById("chips").innerHTML=
-    '<button type="button" class="chip'+(ngChon===hn?" on":"")+'" data-n="'+hn+'">Hôm nay</button>'+
-    '<button type="button" class="chip'+(ngChon===mai?" on":"")+'" data-n="'+mai+'">Mai</button>'+
-    '<label class="chip'+(khac?" on":"")+'">'+(khac?esc(ten(ngChon)):"Ngày khác")+'<input type="date" id="ngKhac" value="'+ngChon+'"></label>';
+    '<button type="button" class="chip'+(!tatCa&&ngChon===hn?" on":"")+'" data-n="'+hn+'">Hôm nay</button>'+
+    '<button type="button" class="chip'+(!tatCa&&ngChon===mai?" on":"")+'" data-n="'+mai+'">Mai</button>'+
+    '<label class="chip'+(khac?" on":"")+'">'+(khac?esc(ten(ngChon)):"Ngày khác")+'<input type="date" id="ngKhac" value="'+ngChon+'"></label>'+
+    '<button type="button" class="chip'+(tatCa?" on":"")+'" data-all="1">Tất cả</button>';
 }
 function veXem(){
   var v=document.getElementById("o").value, e=document.getElementById("xem");
@@ -275,24 +281,39 @@ function hang(x){
   var g=x.gio?('<div class="g">'+esc(x.gio)+(x.ket?'<small>đến '+esc(x.ket)+'</small>':"")+'</div>'):'<div class="g cd">Cả ngày</div>';
   return '<div class="row'+(x.xong?' xong':'')+'" data-id="'+esc(x.id)+'"><button type="button" class="ck'+(x.xong?' on':'')+'" aria-label="Đánh dấu đã làm" aria-pressed="'+(x.xong?'true':'false')+'"></button>'+g+'<div class="v"><div class="vi">'+esc(x.viec)+'</div>'+(x.noi?'<div class="no">'+esc(x.noi)+'</div>':"")+'</div></div>';
 }
-function ve(){
-  var items=xemTat(), hn=iso(new Date()), n=ngChon, mai=iso(addNgay(new Date(),1));
-  document.getElementById("homNay").innerHTML='<div><b>Dương lịch:</b> '+esc(ten(hn)+"/"+new Date().getFullYear())+'</div><div><b>Âm lịch:</b> '+esc(amDayDu(hn))+'</div>';
-  var a=items.filter(function(x){return x.ng===n;}).sort(function(x,y){return (x.gio||"").localeCompare(y.gio||"")||(x.viec||"").localeCompare(y.viec||"");});
+function sapXep(a){return a.slice().sort(function(x,y){return (x.gio||"").localeCompare(y.gio||"")||(x.viec||"").localeCompare(y.viec||"");});}
+function tieuDe(n,a){
+  var hn=iso(new Date()), mai=iso(addNgay(new Date(),1));
   var tag=n===hn?'<span class="tag">HÔM NAY</span>':(n===mai?'<span class="tag mai">NGÀY MAI</span>':"");
   var tong=a.length, lam=a.filter(function(x){return x.xong;}).length;
   var dem=(tong&&(lam>0||n===hn))?'<span class="dem'+(lam===tong?' het':'')+'">'+(lam===tong?'Xong hết ✓':'Đã làm '+lam+'/'+tong)+'</span>':"";
-  document.getElementById("ds").innerHTML='<div class="ngay"><div class="dieu">'+
-    '<button type="button" class="mui" data-d="-1" aria-label="Ngày trước">&#8249;</button>'+
-    '<div class="nh">'+tag+'<span>'+esc(ten(n))+(n.slice(0,4)!==String(new Date().getFullYear())?'/'+n.slice(0,4):'')+'</span><span class="nt">Âm '+esc(amNganGon(n))+'</span>'+dem+'</div>'+
-    '<button type="button" class="mui" data-d="1" aria-label="Ngày sau">&#8250;</button></div>'+
-    (a.length?a.map(hang).join(""):'<div class="trong">Chưa có việc nào.</div>')+'</div>';
+  return tag+'<span>'+esc(ten(n))+(n.slice(0,4)!==String(new Date().getFullYear())?'/'+n.slice(0,4):'')+'</span><span class="nt">Âm '+esc(amNganGon(n))+'</span>'+dem;
+}
+function ve(){
+  var items=xemTat(), hn=iso(new Date()), h="";
+  document.getElementById("homNay").innerHTML='<div><b>Dương lịch:</b> '+esc(ten(hn)+"/"+new Date().getFullYear())+'</div><div><b>Âm lịch:</b> '+esc(amDayDu(hn))+'</div>';
+  var by={}; items.forEach(function(x){(by[x.ng]=by[x.ng]||[]).push(x);});
+  if(tatCa){
+    var ds=Object.keys(by); if(ds.indexOf(hn)<0)ds.push(hn); ds.sort();
+    var sau=ds.filter(function(n){return n>=hn;}), qua=ds.filter(function(n){return n<hn;}).reverse();
+    var khoi=function(n){var a=sapXep(by[n]||[]);return '<div class="ngay'+(n<hn?' qua':'')+'"><div class="nh tap" data-n="'+n+'">'+tieuDe(n,a)+'</div>'+(a.length?a.map(hang).join(""):'<div class="trong">Chưa có việc nào.</div>')+'</div>';};
+    h=sau.map(khoi).join("");
+    if(qua.length)h+='<div class="phan">Đã qua</div>'+qua.map(khoi).join("");
+  }else{
+    var n=ngChon, a=sapXep(by[n]||[]);
+    h='<div class="ngay"><div class="dieu">'+
+      '<button type="button" class="mui" data-d="-1" aria-label="Ngày trước">&#8249;</button>'+
+      '<div class="nh">'+tieuDe(n,a)+'</div>'+
+      '<button type="button" class="mui" data-d="1" aria-label="Ngày sau">&#8250;</button></div>'+
+      (a.length?a.map(hang).join(""):'<div class="trong">Chưa có việc nào.</div>')+'</div>';
+  }
+  document.getElementById("ds").innerHTML=h;
 }
 function them(){
   var o=document.getElementById("o"), r=phanTich(o.value,ngChon);
   if(!r.viec){toast("Gõ việc gì nữa anh");o.focus();return;}
   var it={id:nid(),ng:r.ng,gio:r.gio,ket:r.ket,viec:r.viec,noi:r.noi,xong:0,tg:Date.now()};
-  ngChon=it.ng; veChips();
+  if(!tatCa){ngChon=it.ng;veChips();}
   themOp({op:"set",it:it});
   o.value=""; veXem(); toast("Đã thêm · "+tenNgan(it.ng)+(it.gio?" "+it.gio:""));
 }
@@ -326,19 +347,21 @@ function moSua(id){
     if(!v||!d){toast("Cần có việc và ngày");return;}
     var g=document.getElementById("s_g").value, k=document.getElementById("s_k").value;
     themOp({op:"set",it:{id:id,ng:d,gio:g,ket:g?k:"",viec:v,noi:document.getElementById("s_n").value.trim(),xong:x.xong?1:0,tg:Date.now()}});
-    doiNgay(d);
+    if(!tatCa)doiNgay(d);
     dongSua(); toast("Đã sửa");
   };
 }
 function dongSua(){document.getElementById("ov").hidden=true;document.getElementById("sh").innerHTML="";}
 
 /* ===== Gắn sự kiện ===== */
-document.getElementById("chips").addEventListener("click",function(e){var b=e.target.closest("button.chip");if(b)doiNgay(b.getAttribute("data-n"));});
+document.getElementById("chips").addEventListener("click",function(e){var b=e.target.closest("button.chip");if(!b)return;if(b.hasAttribute("data-all"))xemTatCa();else doiNgay(b.getAttribute("data-n"));});
 document.getElementById("chips").addEventListener("change",function(e){if(e.target.id==="ngKhac"&&e.target.value)doiNgay(e.target.value);});
 document.getElementById("o").addEventListener("input",veXem);
 document.getElementById("o").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();them();}});
 document.getElementById("them").addEventListener("click",them);
 document.getElementById("ds").addEventListener("click",function(e){
+  var th=e.target.closest(".nh.tap");
+  if(th){doiNgay(th.getAttribute("data-n"));return;}
   var mu=e.target.closest(".mui");
   if(mu){doiNgay(iso(addNgay(parseIso(ngChon),+mu.getAttribute("data-d"))));return;}
   var c=e.target.closest(".ck");
