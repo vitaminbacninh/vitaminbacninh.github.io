@@ -5,8 +5,8 @@
 ## Bảng giá booking theo gói (chưa gồm VAT; VAT 10% từ 01/01/2027)
 - Gói Trải nghiệm: 8.000.000đ, 3 kênh chính, cam kết 50.000+ view sau 7 ngày. Kênh: Thổ Địa Bắc Ninh, U50 Bắc Ninh, Minh Anh Chợ Nhớn.
 - Gói Tạo độ phủ: 21.000.000đ, 4 kênh chính + 4 kênh vệ tinh, cam kết 300.000+ view sau 7 ngày. Kênh: Thổ Địa Bắc Ninh, U50 Bắc Ninh, Xoài Trứng Nướng, Bắc Ninh Ăn Gì?.
-- Gói Chuyển đổi cao: 25.000.000đ, 9 kênh chính + 4 kênh vệ tinh, cam kết 500.000+ view sau 7 ngày. Kênh: Thổ Địa Bắc Ninh, U50 Bắc Ninh, Minh Anh Chợ Nhớn, Xoài Trứng Nướng, Bắc Ninh Ăn Gì?, Quang Châu Ăn Gì, Độc Lạ Bắc Ninh, Lang Thang Bắc Ninh, Thuỳ Dương Korea.
-- Gói Phủ sóng toàn diện: 40.000.000đ, 13 kênh chính + 4 kênh vệ tinh, cam kết 1.000.000+ view sau 7 ngày. Kênh: Thổ Địa Bắc Ninh, U50 Bắc Ninh, Minh Anh Chợ Nhớn, Xoài Trứng Nướng, Bắc Ninh Ăn Gì?, Độc Lạ Bắc Ninh, Lang Thang Bắc Ninh, Thuỳ Dương Korea, Thổ Địa Quế Võ, Quang Châu Ăn Gì, Hương Trố Từ Sơn, Bánh Mỳ Cô Phượng, Mai Mai Bắc Ninh.
+- Gói Chuyển đổi cao: 30.000.000đ, 9 kênh chính + 4 kênh vệ tinh, cam kết 500.000+ view sau 7 ngày. Kênh: Thổ Địa Bắc Ninh, U50 Bắc Ninh, Minh Anh Chợ Nhớn, Xoài Trứng Nướng, Bắc Ninh Ăn Gì?, Quang Châu Ăn Gì, Độc Lạ Bắc Ninh, Lang Thang Bắc Ninh, Thuỳ Dương Korea.
+- Gói Phủ sóng toàn diện: 45.000.000đ, 13 kênh chính + 4 kênh vệ tinh, cam kết 1.000.000+ view sau 7 ngày. Kênh: Thổ Địa Bắc Ninh, U50 Bắc Ninh, Minh Anh Chợ Nhớn, Xoài Trứng Nướng, Bắc Ninh Ăn Gì?, Độc Lạ Bắc Ninh, Lang Thang Bắc Ninh, Thuỳ Dương Korea, Thổ Địa Quế Võ, Quang Châu Ăn Gì, Hương Trố Từ Sơn, Bánh Mỳ Cô Phượng, Mai Mai Bắc Ninh.
 
 Cam kết view là tổng tất cả kênh và nền tảng trong gói, tính sau 7 ngày kể từ video đăng cuối. Nếu thiếu view, Vitamin Bắc Ninh tự bỏ chi phí chạy thêm quảng cáo cho đủ mức cam kết, thay cho hoàn tiền.
 
