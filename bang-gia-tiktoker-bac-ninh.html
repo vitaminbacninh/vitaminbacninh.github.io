@@ -216,12 +216,20 @@ tbody tr:last-child td{border-bottom:0}
 .tk-ql{grid-column:auto}
 .tk-gia{grid-column:auto;border-top:0;padding-top:0;flex-direction:column;align-items:flex-end;gap:8px;min-width:200px}
 }
+.top-act{display:flex;gap:8px;align-items:center}.top-act .btn-ghost{color:var(--ink)}
+@media (max-width:720px){.top-act{margin-left:auto}.top-in .top-act .btn-sm{margin-left:0}.top-act .so{display:none}.top nav{scrollbar-width:none}.top nav::-webkit-scrollbar{display:none}}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin:0 0 20px;padding:0;list-style:none}
+.clips a{display:flex;flex-direction:column;gap:4px;height:100%;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);text-decoration:none}
+.clips a:hover{border-color:var(--citrus)}
+.clips .cv{font-size:1.45rem;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.clips .cv small{font-size:.85rem;font-weight:600;color:var(--muted)}
+.clips .cb{font-weight:700}.clips .cc{color:var(--muted);font-size:.9rem}.clips .cx{margin-top:auto;padding-top:8px;font-weight:600;color:var(--citrus-ink)}
 </style>
 </head><body>
 <header class="top"><div class="wrap top-in">
 <a class="logo" href="index.html"><span class="dot" aria-hidden="true"></span>Vitamin <b>Bắc Ninh</b></a>
 <nav aria-label="Menu chính"><a href="index.html">Trang chủ</a><a href="he-thong-kenh.html">Hệ thống kênh</a><a href="khach-hang.html">Khách hàng</a><a href="lien-he.html">Liên hệ</a></nav>
-<a class="btn btn-sm" href="https://zalo.me/0972950733" rel="noopener">Zalo 097 295 0733</a>
+<div class="top-act"><a class="btn btn-ghost btn-sm" href="tel:+84972950733">Gọi<span class="so"> 097 295 0733</span></a><a class="btn btn-sm" href="https://zalo.me/0972950733" rel="noopener">Nhắn Zalo</a></div>
 </div></header>
 <main><section class="pagehead"><div class="wrap">
 <p class="eyebrow">Bảng giá tổng hợp, cập nhật 28/12/2026</p>
@@ -252,7 +260,7 @@ tbody tr:last-child td{border-bottom:0}
 <section class="sec alt"><div class="wrap narrow">
 <h2>Lưu ý khi đọc bảng giá</h2>
 <ul class="list">
-<li>Giá là giá 1 video trên 1 kênh, chưa gồm VAT. Kênh ghi khoảng giá thì mức cụ thể tùy nội dung và thời lượng video.</li>
+<li>Giá là giá 1 video trên 1 kênh, chưa gồm VAT 10% (áp dụng từ 01/01/2027). Kênh ghi khoảng giá thì mức cụ thể tùy nội dung và thời lượng video.</li>
 <li>Quyền lợi đi kèm ghi ngay dưới tên từng kênh.</li>
 <li>Số người theo dõi là số tham khảo, lấy trên TikTok ngày 03/12/2026.</li>
 <li>Book nhiều kênh cùng một chiến dịch: gửi danh sách kênh muốn chọn, Vitamin Bắc Ninh báo giá trọn gói và lịch đăng.</li>
@@ -265,7 +273,7 @@ tbody tr:last-child td{border-bottom:0}
 <footer class="foot"><div class="wrap foot-in">
 <div><p class="logo">Vitamin <b>Bắc Ninh</b></p><p>Đầu mối booking kênh review tại Bắc Ninh.</p></div>
 <div><p><b>Công ty Cổ phần Vitamin Bắc Ninh</b></p><p>MST: 0111272601</p><p>Số 118 Phương Vỹ, phường Vũ Ninh, tỉnh Bắc Ninh</p><p>Hotline/Zalo: <a href="tel:+84972950733">097 295 0733</a></p></div>
-</div><p class="wrap fine">Cập nhật 28/12/2026. Bảng giá chưa gồm VAT.</p></footer>
+</div><p class="wrap fine">Cập nhật 29/12/2026. Bảng giá chưa gồm VAT 10%.</p></footer>
 <script>
 /* ====== DỮ LIỆU: chỉ sửa ở đây ======
    ten: tên kênh; id: tài khoản TikTok (không có @); link: để trống thì mở TikTok theo id, có thì mở link này;
